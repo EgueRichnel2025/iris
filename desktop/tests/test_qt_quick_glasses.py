@@ -58,7 +58,7 @@ def test_glasses_pose_smoothing_interpolates_translation_and_rotation():
     assert position.x() == pytest.approx(3.5)
     assert position.y() == pytest.approx(1.4)
     assert position.z() == pytest.approx(-26.5, abs=1e-5)
-    assert rotation.y() == pytest.approx(0.0, abs=0.3)
+    assert rotation.toEulerAngles().y() == pytest.approx(0.0, abs=0.3)
 
 
 def test_glasses_pose_smoothing_resets_when_face_is_lost():

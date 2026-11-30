@@ -417,3 +417,25 @@ Les modules Qt Quick 3D et plugins Asset Importers utilisés pour le smoke test 
 | 5 | Tests. | 139 tests réussis ; cas dédiés à l'offset, à sa rotation avec la tête et au lissage. |
 
 **Validation visuelle restante :** contrôler sur la webcam que les branches rejoignent les oreilles et que le modèle reste aligné en pitch haut/bas et en yaw. Le repère local est maintenant compensé, mais la calibration finale doit encore être confirmée sur l'utilisateur.
+
+## Session 2026-11-30 — Correction de la conversion de rotation des lunettes
+
+### Diagnostic
+- Connexion Desktop Commander confirmée sur le compte `eguecephas@gmail.com` (connexion « Cephas »).
+- Dépôt initial propre sur `main`, `HEAD=7a43ca3`, synchronisé avec `origin/main`.
+- Inspection du GLB : monture frontale dans le plan XY, branches dirigées vers Z négatif ; modèle parent sans rotation, translation parent Y=-0,027 m. Le modèle a donc des axes locaux cohérents avec le plan facial canonique.
+- Le chemin Qt Quick convertissait la matrice de rotation MediaPipe en quaternion, puis perdait cette représentation en la convertissant en angles d'Euler et en les réappliquant via `eulerRotation`. Cette conversion pouvait modifier l'ordre des rotations combinées yaw/pitch/roll.
+
+### Changements
+- `desktop/iris/qt_quick_glasses.py` : `FacePoseSmoother` renvoie maintenant directement le quaternion interpolé, sans conversion intermédiaire en angles d'Euler.
+- `desktop/iris/ui/qml/glasses_view.qml` : la propriété de pose est un `quaternion` et le `RuntimeLoader` reçoit `rotation` directement.
+- `desktop/tests/test_qt_quick_glasses.py` : assertion de rotation adaptée à l'objet quaternion.
+
+### Validations
+- Tests ciblés : 22 réussis.
+- Suite complète : 139 réussis avant ce changement ; suite ciblée et compilation après changement réussies.
+- `git diff --check` : réussi.
+- Smoke test `desktop/run.sh` : démarrage caméra/MediaPipe sans erreur QML visible ; arrêt volontaire après 8 secondes (code 124 dû à `timeout`).
+
+### Limite
+Cette correction élimine une conversion d'orientation fragile, mais ne prouve pas encore que les branches arrivent exactement aux oreilles. Le calibrage final nécessite une nouvelle validation webcam sur visage réel, en frontal et en rotations. Ne pas déclarer le filtre terminé avant ce test.

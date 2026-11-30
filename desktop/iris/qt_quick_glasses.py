@@ -110,7 +110,7 @@ class FacePoseSmoother:
                 self.rotation, current_rotation, self.alpha
             )
             self.rotation.normalize()
-        return self.position, self.rotation.toEulerAngles()
+        return self.position, QQuaternion(self.rotation)
 
 class GlassesQuickView(QQuickWidget):
     """Display camera frames and a face-anchored GLB model in one Qt view."""
@@ -150,7 +150,7 @@ class GlassesQuickView(QQuickWidget):
             return
         position, rotation = pose
         root.setProperty("facePosition", position)
-        root.setProperty("faceEulerRotation", rotation)
+        root.setProperty("faceRotation", rotation)
         root.setProperty("hasFace", True)
     def set_glasses_enabled(self, enabled: bool):
         self.rootObject().setProperty("glassesEnabled", bool(enabled))

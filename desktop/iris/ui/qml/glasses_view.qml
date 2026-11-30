@@ -8,7 +8,7 @@ Item {
     property url frameSource: ""
     property url modelSource: ""
     property vector3d facePosition: Qt.vector3d(0, 0, -30)
-    property vector3d faceEulerRotation: Qt.vector3d(0, 0, 0)
+    property quaternion faceRotation: Qt.quaternion(1, 0, 0, 0)
     property bool hasFace: false
     property bool glassesEnabled: false
     property bool modelLoaded: glassesModel.status === RuntimeLoader.Success
@@ -25,7 +25,7 @@ Item {
             id: glassesModel
             source: root.modelSource
             position: root.facePosition
-            eulerRotation: root.faceEulerRotation
+            rotation: root.faceRotation
             scale: Qt.vector3d(88, 88, 88)
             visible: root.glassesEnabled && root.hasFace && status === RuntimeLoader.Success
         }

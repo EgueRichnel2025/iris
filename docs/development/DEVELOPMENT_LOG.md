@@ -1283,3 +1283,14 @@ Le chargement GLB est maintenant validé dans un runtime isolé, mais le suivi e
 - Suite complète : 139 passed.
 - `compileall` et `git diff --check` : réussis.
 - L'application locale a été relancée après le changement ; la validation finale des branches sur les oreilles et des mouvements haut/bas doit être confirmée visuellement par l'utilisateur.
+
+## Session 2026-11-30 — Conservation du quaternion facial dans Qt Quick 3D
+
+- Compte Desktop Commander correct sélectionné : `eguecephas@gmail.com`; appareil `richnel-HP-Laptop-15-dw4xxx` en ligne.
+- Dépôt initial propre, `main` synchronisée avec `origin/main`, HEAD `7a43ca3`.
+- Inspection du GLB et de la chaîne de pose : modèle frontal XY, branches vers -Z, racine sans rotation. Le code convertissait la rotation MediaPipe en quaternion, puis en Euler avant application QML, risquant de changer l'ordre des rotations combinées.
+- Correction : conserver le quaternion interpolé dans `FacePoseSmoother`, exposer une propriété QML `quaternion` et appliquer `RuntimeLoader.rotation` directement.
+- Fichiers modifiés : `desktop/iris/qt_quick_glasses.py`, `desktop/iris/ui/qml/glasses_view.qml`, `desktop/tests/test_qt_quick_glasses.py`, `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`.
+- Tests ciblés : 22 passed ; compilation Python et `git diff --check` réussis. Suite complète : 139 passed lors de la vérification précédente de cette session, avant la modification ; à relancer après celle-ci.
+- Smoke test `desktop/run.sh` : initialisation caméra et MediaPipe observée, aucune erreur QML dans la sortie ; arrêt volontaire à 8 s via `timeout` (code 124 attendu).
+- Validation visuelle du suivi oreille/branches encore requise sur webcam réelle ; aucune promesse de correction définitive avant retour visuel.
