@@ -439,3 +439,12 @@ Les modules Qt Quick 3D et plugins Asset Importers utilisés pour le smoke test 
 
 ### Limite
 Cette correction élimine une conversion d'orientation fragile, mais ne prouve pas encore que les branches arrivent exactement aux oreilles. Le calibrage final nécessite une nouvelle validation webcam sur visage réel, en frontal et en rotations. Ne pas déclarer le filtre terminé avant ce test.
+
+
+## Session 2026-11-30 — Réduction de la largeur des lunettes
+
+- Dépôt propre sur `main` avant modification (`39da361`).
+- Mesure du GLB : largeur frontale 134 mm. La valeur QML 88 appliquée comme facteur de conversion mètres → centimètres donnait environ 118 mm, trop large au regard du repère canonique MediaPipe.
+- Réglage ramené à 68 : largeur frontale effective d'environ 91,1 mm.
+- Le facteur est maintenant nommé `GLASSES_MODEL_SCALE_PERCENT` et transmis à QML ; position, rotation, lissage et géométrie du GLB restent inchangés.
+- Validation automatisée et ajustement visuel réel sur webcam encore nécessaires avant de marquer la calibration comme terminée.

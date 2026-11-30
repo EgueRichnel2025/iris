@@ -9,6 +9,10 @@ from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtQuickWidgets import QQuickWidget
 from iris.vision.face_transform import face_model_anchor_position
 
+# 134 mm GLB frame scaled to approximately 91 mm, close to the
+# canonical outer-eye span measured in MediaPipe Face Geometry.
+GLASSES_MODEL_SCALE_PERCENT = 68.0
+
 class CameraImageProvider(QQuickImageProvider):
     """Serve the latest camera image to QML without temporary files."""
     def __init__(self):
@@ -132,6 +136,7 @@ class GlassesQuickView(QQuickWidget):
             errors = "; ".join(error.toString() for error in self.errors())
             raise RuntimeError(f"Cannot load IRIS Quick 3D view: {errors}")
         self.rootObject().setProperty("modelSource", QUrl.fromLocalFile(str(model_path)))
+        self.rootObject().setProperty("modelScalePercent", GLASSES_MODEL_SCALE_PERCENT)
         self.rootObject().setProperty("frameSource", "image://camera/frame/0")
     def set_video_frame(self, frame_rgb: np.ndarray):
         frame = np.asarray(frame_rgb)

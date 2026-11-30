@@ -71,3 +71,12 @@ def test_glasses_pose_smoothing_resets_when_face_is_lost():
     assert smoother.update(None) is None
     assert smoother.position is None
     assert smoother.rotation is None
+
+
+def test_glasses_scale_matches_calibrated_front_frame_width():
+    from iris.qt_quick_glasses import GLASSES_MODEL_SCALE_PERCENT
+
+    model_front_width_m = 0.134
+    effective_width_cm = model_front_width_m * GLASSES_MODEL_SCALE_PERCENT
+    assert GLASSES_MODEL_SCALE_PERCENT == pytest.approx(68.0)
+    assert effective_width_cm == pytest.approx(9.112)

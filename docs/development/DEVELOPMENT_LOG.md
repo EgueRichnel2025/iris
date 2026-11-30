@@ -1294,3 +1294,11 @@ Le chargement GLB est maintenant validé dans un runtime isolé, mais le suivi e
 - Tests ciblés : 22 passed ; compilation Python et `git diff --check` réussis. Suite complète : 139 passed lors de la vérification précédente de cette session, avant la modification ; à relancer après celle-ci.
 - Smoke test `desktop/run.sh` : initialisation caméra et MediaPipe observée, aucune erreur QML dans la sortie ; arrêt volontaire à 8 s via `timeout` (code 124 attendu).
 - Validation visuelle du suivi oreille/branches encore requise sur webcam réelle ; aucune promesse de correction définitive avant retour visuel.
+
+
+## Session 2026-11-30 — Ajustement de l'échelle des lunettes
+
+- Confirmation par lecture directe du GLB : monture frontale de 134 mm. Le facteur QML 88 produisait une largeur effective d'environ 118 mm, ce qui explique la monture visuellement trop grande.
+- Échelle définie à `GLASSES_MODEL_SCALE_PERCENT = 68.0`, soit une largeur effective calculée de 91,12 mm.
+- Fichiers modifiés : `desktop/iris/qt_quick_glasses.py`, `desktop/iris/ui/qml/glasses_view.qml`, `desktop/tests/test_qt_quick_glasses.py`, `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`.
+- L'ancrage et la rotation ne sont pas modifiés par cette correction. Validation webcam réelle à effectuer avant de considérer la taille comme finale.
