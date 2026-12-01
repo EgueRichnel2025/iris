@@ -159,5 +159,16 @@ class GlassesQuickView(QQuickWidget):
         root.setProperty("facePosition", position)
         root.setProperty("faceRotation", rotation)
         root.setProperty("hasFace", True)
+    def set_camera_projection(
+        self, vertical_fov: float, principal_x: float, principal_y: float
+    ):
+        root = self.rootObject()
+        root.setProperty("cameraFov", float(vertical_fov))
+        from PySide6.QtGui import QVector2D
+
+        root.setProperty(
+            "principalPoint", QVector2D(float(principal_x), float(principal_y))
+        )
+
     def set_glasses_enabled(self, enabled: bool):
         self.rootObject().setProperty("glassesEnabled", bool(enabled))

@@ -12,15 +12,18 @@ Item {
     property bool hasFace: false
     property bool glassesEnabled: false
     property real modelScale: 68.0
+    property real cameraFov: 67.4
+    property vector2d principalPoint: Qt.vector2d(0.5, 0.5)
     property bool modelLoaded: glassesModel.status === RuntimeLoader.Success
     property string modelError: glassesModel.errorString
     Image { id: cameraImage; anchors.fill: parent; source: root.frameSource; fillMode: Image.PreserveAspectFit; cache: false; asynchronous: false }
     View3D {
-        anchors.centerIn: cameraImage
+        x: (cameraImage.width - width) / 2 + (root.principalPoint.x - 0.5) * width
+        y: (cameraImage.height - height) / 2 + (root.principalPoint.y - 0.5) * height
         width: cameraImage.paintedWidth
         height: cameraImage.paintedHeight
         environment: SceneEnvironment { backgroundMode: SceneEnvironment.Transparent }
-        camera: PerspectiveCamera { position: Qt.vector3d(0, 0, 0); fieldOfView: 43.6; clipNear: 0.1; clipFar: 300 }
+        camera: PerspectiveCamera { position: Qt.vector3d(0, 0, 0); fieldOfView: root.cameraFov; clipNear: 0.1; clipFar: 300 }
         DirectionalLight { eulerRotation: Qt.vector3d(-20, -20, 0); brightness: 1.0 }
         RuntimeLoader {
             id: glassesModel

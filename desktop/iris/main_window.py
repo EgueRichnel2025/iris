@@ -46,6 +46,7 @@ class MainWindow(QMainWindow):
         self.camera.image_ready.connect(self._show_frame)
         self.camera.video_frame_ready.connect(self._show_video_frame)
         self.camera.face_transform_updated.connect(self._update_glasses_pose)
+        self.camera.camera_projection_updated.connect(self._update_camera_projection)
         self.camera.raw_frame_ready.connect(self._remember_frame)
         self.camera.camera_ready.connect(self._camera_started)
         self.camera.camera_error.connect(self._camera_failed)
@@ -243,6 +244,14 @@ class MainWindow(QMainWindow):
     def _update_glasses_pose(self, matrix: object) -> None:
         if self.glasses_view is not None:
             self.glasses_view.set_face_transform(matrix)
+
+    def _update_camera_projection(
+        self, vertical_fov: float, principal_x: float, principal_y: float
+    ) -> None:
+        if self.glasses_view is not None:
+            self.glasses_view.set_camera_projection(
+                vertical_fov, principal_x, principal_y
+            )
 
     def _show_frame(self, image: QImage) -> None:
         pixmap = QPixmap.fromImage(image).scaled(

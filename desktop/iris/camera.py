@@ -12,6 +12,7 @@ from PySide6.QtGui import QImage
 
 from iris.accessories import apply_accessory
 from iris.effects import apply_effect, enhance_camera_lighting
+from iris.vision.camera_calibration import CameraProjectionCalibrator
 from iris.vision.face_landmarker import FaceLandmarker
 from iris.vision.head_pose import HeadPoseEstimator
 from iris.vision.pipeline import FaceVisionPipeline
@@ -40,6 +41,7 @@ class CameraThread(QThread):
     face_count_updated = Signal(int)
     head_pose_updated = Signal(float, float, float)
     face_transform_updated = Signal(object)
+    camera_projection_updated = Signal(float, float, float)
     fps_updated = Signal(float)
 
     def __init__(
@@ -55,6 +57,7 @@ class CameraThread(QThread):
         self._effect = "original"
         self._accessory = "none"
         self._vision_pipeline = vision_pipeline
+        self._projection_calibrator = CameraProjectionCalibrator()
         self._pose_estimator = (
             pose_estimator if pose_estimator is not None else HeadPoseEstimator()
         )
@@ -87,6 +90,7 @@ class CameraThread(QThread):
         capture.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
         capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
         self._running = True
+        self._projection_calibrator.reset()
         self.camera_ready.emit("CAMÉRA ACTIVE")
         frame_count = 0
         fps_started = time.perf_counter()
@@ -125,6 +129,19 @@ class CameraThread(QThread):
                         self.face_count_updated.emit(vision_result.face_count)
                         matrices = getattr(vision_result, "facial_transformation_matrices", ())
                         self.face_transform_updated.emit(matrices[0].copy() if matrices else None)
+                        if matrices and vision_result.faces:
+                            projection = self._projection_calibrator.update(
+                                vision_result.faces[0],
+                                matrices[0],
+                                frame.shape[1],
+                                frame.shape[0],
+                            )
+                            if projection is not None:
+                                self.camera_projection_updated.emit(
+                                    projection.vertical_fov_degrees,
+                                    projection.principal_x_normalized,
+                                    projection.principal_y_normalized,
+                                )
                         if vision_result.smoothed_faces:
                             try:
                                 pose = self._pose_estimator.estimate(
