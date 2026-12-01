@@ -41,6 +41,7 @@ class CameraThread(QThread):
     face_count_updated = Signal(int)
     head_pose_updated = Signal(float, float, float)
     face_transform_updated = Signal(object)
+    face_binding_updated = Signal(object)
     camera_projection_updated = Signal(float, float, float)
     fps_updated = Signal(float)
 
@@ -58,6 +59,7 @@ class CameraThread(QThread):
         self._accessory = "none"
         self._vision_pipeline = vision_pipeline
         self._projection_calibrator = CameraProjectionCalibrator()
+        self._current_projection = None
         self._pose_estimator = (
             pose_estimator if pose_estimator is not None else HeadPoseEstimator()
         )
@@ -91,6 +93,7 @@ class CameraThread(QThread):
         capture.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
         self._running = True
         self._projection_calibrator.reset()
+        self._current_projection = None
         self.camera_ready.emit("CAMÉRA ACTIVE")
         frame_count = 0
         fps_started = time.perf_counter()
@@ -137,11 +140,22 @@ class CameraThread(QThread):
                                 frame.shape[0],
                             )
                             if projection is not None:
+                                self._current_projection = projection
                                 self.camera_projection_updated.emit(
                                     projection.vertical_fov_degrees,
                                     projection.principal_x_normalized,
                                     projection.principal_y_normalized,
                                 )
+                            if self._current_projection is not None and vision_result.smoothed_faces:
+                                self.face_binding_updated.emit((
+                                    vision_result.smoothed_faces[0].copy(),
+                                    matrices[0].copy(),
+                                    self._current_projection,
+                                ))
+                        else:
+                            self._projection_calibrator.reset()
+                            self._current_projection = None
+                            self.face_binding_updated.emit(None)
                         if vision_result.smoothed_faces:
                             try:
                                 pose = self._pose_estimator.estimate(

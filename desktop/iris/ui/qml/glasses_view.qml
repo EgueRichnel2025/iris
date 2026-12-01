@@ -11,7 +11,7 @@ Item {
     property quaternion faceRotation: Qt.quaternion(1, 0, 0, 0)
     property bool hasFace: false
     property bool glassesEnabled: false
-    property real modelScale: 68.0
+    property real modelScale: 88.76
     property real cameraFov: 67.4
     property vector2d principalPoint: Qt.vector2d(0.5, 0.5)
     property bool modelLoaded: glassesModel.status === RuntimeLoader.Success

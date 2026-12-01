@@ -11,6 +11,7 @@ from iris.vision.face_transform import (
     GLASSES_MODEL_SCALE_PERCENT,
     face_model_anchor_position,
 )
+from iris.vision.glasses_binding import estimate_glasses_binding_pose
 
 # QML scene units are centimeters: 100 cm/m multiplied by the 0.68 fit factor.
 # The matching eye-plane anchor is calculated in face_transform.py.
@@ -80,10 +81,12 @@ class FacePoseSmoother:
         self.alpha = float(alpha)
         self.position = None
         self.rotation = None
+        self.scale = None
 
     def reset(self):
         self.position = None
         self.rotation = None
+        self.scale = None
 
     def update(self, matrix):
         if matrix is None:
@@ -118,6 +121,25 @@ class FacePoseSmoother:
             self.rotation.normalize()
         return self.position, QQuaternion(self.rotation)
 
+    def update_pose(self, position, rotation_matrix, scale):
+        target_position = QVector3D(*(float(value) for value in position))
+        target_rotation = _quaternion_from_rotation(np.asarray(rotation_matrix, dtype=np.float64))
+        target_scale = float(scale)
+        if self.position is None or self.rotation is None or self.scale is None:
+            self.position = target_position
+            self.rotation = target_rotation
+            self.scale = target_scale
+        else:
+            self.position = QVector3D(
+                self.position.x() + self.alpha * (target_position.x() - self.position.x()),
+                self.position.y() + self.alpha * (target_position.y() - self.position.y()),
+                self.position.z() + self.alpha * (target_position.z() - self.position.z()),
+            )
+            self.rotation = QQuaternion.slerp(self.rotation, target_rotation, self.alpha)
+            self.rotation.normalize()
+            self.scale += self.alpha * (target_scale - self.scale)
+        return QVector3D(self.position), QQuaternion(self.rotation), float(self.scale)
+
 class GlassesQuickView(QQuickWidget):
     """Display camera frames and a face-anchored GLB model in one Qt view."""
     def __init__(self, parent=None):
@@ -138,7 +160,7 @@ class GlassesQuickView(QQuickWidget):
             errors = "; ".join(error.toString() for error in self.errors())
             raise RuntimeError(f"Cannot load IRIS Quick 3D view: {errors}")
         self.rootObject().setProperty("modelSource", QUrl.fromLocalFile(str(model_path)))
-        self.rootObject().setProperty("modelScale", GLASSES_MODEL_SCALE_PERCENT)
+        self.rootObject().setProperty("modelScale", 88.76)
         self.rootObject().setProperty("frameSource", "image://camera/frame/0")
     def set_video_frame(self, frame_rgb: np.ndarray):
         frame = np.asarray(frame_rgb)
@@ -159,6 +181,24 @@ class GlassesQuickView(QQuickWidget):
         root.setProperty("facePosition", position)
         root.setProperty("faceRotation", rotation)
         root.setProperty("hasFace", True)
+    def set_face_binding(self, landmarks, matrix=None, projection=None):
+        root = self.rootObject()
+        if landmarks is None or matrix is None or projection is None:
+            self._pose_smoother.reset()
+            root.setProperty("hasFace", False)
+            return
+        binding = estimate_glasses_binding_pose(landmarks, matrix, projection)
+        if binding is None:
+            root.setProperty("hasFace", False)
+            return
+        position, rotation, scale = self._pose_smoother.update_pose(
+            binding.position_cm, binding.rotation, binding.scale_scene_units
+        )
+        root.setProperty("facePosition", position)
+        root.setProperty("faceRotation", rotation)
+        root.setProperty("modelScale", scale)
+        root.setProperty("hasFace", True)
+
     def set_camera_projection(
         self, vertical_fov: float, principal_x: float, principal_y: float
     ):
