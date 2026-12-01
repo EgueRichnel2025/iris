@@ -9,10 +9,18 @@ from numpy.typing import ArrayLike, NDArray
 
 
 GLB_METERS_TO_MEDIAPIPE_CENTIMETERS = 100.0
-# Offset from the MediaPipe canonical-face origin to the GLB root.
-# The GLB front frame center is at y=2.30 cm after its root translation;
-# the canonical outer-eye midpoint is at approximately (0, 2.66, 3.17) cm.
-GLASSES_MODEL_ANCHOR_CM = np.array([0.0, 0.36, 3.17], dtype=np.float64)
+GLASSES_MODEL_SCALE_PERCENT = 68.0
+# The GLB front-frame center is at y=0.023 m after its root-node translation.
+# At 68% of the meter-to-centimeter conversion, that becomes 1.564 cm.
+# Canonical landmarks 33/263 have midpoint (0, 2.663991, 3.173422) cm.
+GLB_FRONT_FRAME_CENTER_METERS = np.array([0.0, 0.023, 0.0], dtype=np.float64)
+CANONICAL_EYE_CENTER_CM = np.array([0.0, 2.663991, 3.173422], dtype=np.float64)
+GLASSES_MODEL_ANCHOR_CM = (
+    CANONICAL_EYE_CENTER_CM
+    - GLB_FRONT_FRAME_CENTER_METERS
+    * GLB_METERS_TO_MEDIAPIPE_CENTIMETERS
+    * (GLASSES_MODEL_SCALE_PERCENT / 100.0)
+)
 
 
 def face_model_anchor_position(

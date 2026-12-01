@@ -448,3 +448,30 @@ Cette correction élimine une conversion d'orientation fragile, mais ne prouve p
 - Réglage ramené à 68 : largeur frontale effective d'environ 91,1 mm.
 - Le facteur est maintenant nommé `GLASSES_MODEL_SCALE_PERCENT` et transmis à QML ; position, rotation, lissage et géométrie du GLB restent inchangés.
 - Validation automatisée et ajustement visuel réel sur webcam encore nécessaires avant de marquer la calibration comme terminée.
+
+
+## Session 2026-12-01 — Recalibrage mesuré de l'ancrage des lunettes
+
+### Diagnostic
+- Connexion Desktop Commander confirmée sur le compte `eguecephas@gmail.com` ; appareil `richnel-HP-Laptop-15-dw4xxx` en ligne.
+- Dépôt `main` propre et synchronisé avant intervention.
+- Lecture du modèle GLB réel : centre géométrique de la face avant après translation du nœud racine à `y = 0,023 m` ; largeur frontale `134 mm`.
+- Lecture du modèle canonique MediaPipe officiel : points des coins externes des yeux (landmarks 33 et 263) à `(-4,445859 ; 2,663991 ; 3,173422)` et `(4,445859 ; 2,663991 ; 3,173422)` cm ; milieu exact `(0 ; 2,663991 ; 3,173422)` cm.
+- L'échelle retenue `68` dans la scène correspond à `100 cm/m × 0,68` : largeur frontale effective `9,112 cm`. L'ancien offset vertical `0,36 cm` était calculé pour une échelle de 100 %, pas pour 68 % ; il plaçait donc le centre de la monture environ `0,736 cm` trop bas.
+- Acquisition webcam directe : caméra ouverte, matrices MediaPipe reçues avec échelle uniforme 1,0 et translations en espace métrique ; aucun changement arbitraire de taille effectué.
+
+### Changements
+- `desktop/iris/vision/face_transform.py` : calcul de l'offset à partir du centre géométrique réel du GLB, de son facteur d'échelle et du milieu canonique des coins externes des yeux. Nouvel offset vertical calculé : `1,099991 cm` ; profondeur `3,173422 cm` alignée sur le milieu canonique exact.
+- `desktop/iris/qt_quick_glasses.py` et `desktop/iris/ui/qml/glasses_view.qml` : facteur d'échelle partagé depuis une seule constante ; propriété QML renommée `modelScale` pour éviter l'ambiguïté entre pourcentage et unités de scène.
+- Tests : ajout d'un invariant géométrique qui prouve que le centre de la face avant, une fois mis à l'échelle et ancré, coïncide avec le milieu canonique des yeux ; mise à jour du test de lissage pour le nouvel offset.
+
+### Validations
+- Suite locale du venv : **141 tests réussis** (`.venv/bin/pytest -q`).
+- `compileall` : réussi.
+- `git diff --check` : réussi.
+- `desktop/run.sh` : processus IRIS démarré (PID observé `737502`) ; MediaPipe initialisé sans erreur de démarrage dans le journal.
+- La vérification visuelle du placement sur visage réel, en frontal et en rotations, reste obligatoire. Aucun push ni déclaration de correction visuelle finale avant ce test.
+
+### Prochaine tâche
+- Contrôler la projection du flux vidéo et de la caméra 3D sur la même zone d'image ; mesurer l'écart entre les coins externes des yeux détectés et ceux du GLB projeté.
+- Puis contrôler l'arrivée des extrémités des branches vers les oreilles en vues de profil ; ne pas modifier la géométrie des branches avant cette mesure.

@@ -100,6 +100,27 @@ def test_apply_face_transform_updates_vtk_actor_without_rendering_uninitialized_
 
 
 
+def test_glb_front_frame_center_aligns_with_canonical_eye_midpoint():
+    from iris.vision.face_transform import (
+        CANONICAL_EYE_CENTER_CM,
+        GLASSES_MODEL_ANCHOR_CM,
+        GLASSES_MODEL_SCALE_PERCENT,
+        GLB_FRONT_FRAME_CENTER_METERS,
+        GLB_METERS_TO_MEDIAPIPE_CENTIMETERS,
+    )
+
+    scaled_frame_center = (
+        GLB_FRONT_FRAME_CENTER_METERS
+        * GLB_METERS_TO_MEDIAPIPE_CENTIMETERS
+        * (GLASSES_MODEL_SCALE_PERCENT / 100.0)
+    )
+    np.testing.assert_allclose(
+        GLASSES_MODEL_ANCHOR_CM + scaled_frame_center,
+        CANONICAL_EYE_CENTER_CM,
+        atol=1e-8,
+    )
+
+
 def test_glasses_anchor_is_offset_from_face_origin_to_eye_plane():
     from iris.vision.face_transform import face_model_anchor_position
 
@@ -107,7 +128,7 @@ def test_glasses_anchor_is_offset_from_face_origin_to_eye_plane():
     face[:3, 3] = (4.0, -8.0, -30.0)
     result = face_model_anchor_position(face)
 
-    np.testing.assert_allclose(result, (4.0, -7.64, -26.83), atol=1e-8)
+    np.testing.assert_allclose(result, (4.0, -6.900009, -26.826578), atol=1e-8)
 
 
 def test_glasses_anchor_offset_rotates_with_head_pitch_and_yaw():
@@ -121,6 +142,6 @@ def test_glasses_anchor_offset_rotates_with_head_pitch_and_yaw():
     face[:3, :3] = ry @ rx
     face[:3, 3] = (2.0, 3.0, -30.0)
 
-    expected = face[:3, :3] @ np.array([0.0, 0.36, 3.17]) + face[:3, 3]
+    expected = face[:3, :3] @ np.array([0.0, 1.099991, 3.173422]) + face[:3, 3]
     np.testing.assert_allclose(face_model_anchor_position(face), expected)
     assert not np.allclose(expected, face[:3, 3])

@@ -11,7 +11,7 @@ Item {
     property quaternion faceRotation: Qt.quaternion(1, 0, 0, 0)
     property bool hasFace: false
     property bool glassesEnabled: false
-    property real modelScalePercent: 68.0
+    property real modelScale: 68.0
     property bool modelLoaded: glassesModel.status === RuntimeLoader.Success
     property string modelError: glassesModel.errorString
     Image { id: cameraImage; anchors.fill: parent; source: root.frameSource; fillMode: Image.PreserveAspectFit; cache: false; asynchronous: false }
@@ -27,7 +27,7 @@ Item {
             source: root.modelSource
             position: root.facePosition
             rotation: root.faceRotation
-            scale: Qt.vector3d(root.modelScalePercent, root.modelScalePercent, root.modelScalePercent)
+            scale: Qt.vector3d(root.modelScale, root.modelScale, root.modelScale)
             visible: root.glassesEnabled && root.hasFace && status === RuntimeLoader.Success
         }
     }
