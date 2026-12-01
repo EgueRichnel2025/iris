@@ -1,58 +1,89 @@
-"""Qt Quick 3D camera compositor for the GLB glasses accessory."""
+"""Qt Quick 3D camera compositor for independently bound glasses components."""
 from __future__ import annotations
+
 import threading
 from pathlib import Path
+
 import numpy as np
 from PySide6.QtCore import QUrl, Qt
 from PySide6.QtGui import QImage, QQuaternion, QVector3D
 from PySide6.QtQuick import QQuickImageProvider
 from PySide6.QtQuickWidgets import QQuickWidget
+
 from iris.vision.face_transform import (
     GLASSES_MODEL_SCALE_PERCENT,
     face_model_anchor_position,
 )
 from iris.vision.glasses_binding import estimate_glasses_binding_pose
+from iris.vision.head_binding import HeadAnchor, build_head_binding
 
-# QML scene units are centimeters: 100 cm/m multiplied by the 0.68 fit factor.
-# The matching eye-plane anchor is calculated in face_transform.py.
 
 class CameraImageProvider(QQuickImageProvider):
     """Serve the latest camera image to QML without temporary files."""
+
     def __init__(self):
         super().__init__(QQuickImageProvider.ImageType.Image)
         self._lock = threading.Lock()
         self._image = QImage(1, 1, QImage.Format.Format_RGB888)
         self._image.fill(Qt.GlobalColor.black)
+
     def set_image(self, image):
         with self._lock:
             self._image = image.copy()
+
     def requestImage(self, _image_id, size, requested_size):  # noqa: N802
         with self._lock:
             image = self._image.copy()
         if requested_size.isValid():
-            image = image.scaled(requested_size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            image = image.scaled(
+                requested_size,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
         if size is not None:
             size.setWidth(image.width())
             size.setHeight(image.height())
         return image
 
+
 def _quaternion_from_rotation(matrix: np.ndarray) -> QQuaternion:
     trace = float(np.trace(matrix))
     if trace > 0:
         scale = np.sqrt(trace + 1.0) * 2.0
-        w, x, y, z = 0.25 * scale, (matrix[2,1]-matrix[1,2])/scale, (matrix[0,2]-matrix[2,0])/scale, (matrix[1,0]-matrix[0,1])/scale
-    elif matrix[0,0] > matrix[1,1] and matrix[0,0] > matrix[2,2]:
-        scale = np.sqrt(1.0 + matrix[0,0] - matrix[1,1] - matrix[2,2]) * 2.0
-        w, x, y, z = (matrix[2,1]-matrix[1,2])/scale, 0.25*scale, (matrix[0,1]+matrix[1,0])/scale, (matrix[0,2]+matrix[2,0])/scale
-    elif matrix[1,1] > matrix[2,2]:
-        scale = np.sqrt(1.0 + matrix[1,1] - matrix[0,0] - matrix[2,2]) * 2.0
-        w, x, y, z = (matrix[0,2]-matrix[2,0])/scale, (matrix[0,1]+matrix[1,0])/scale, 0.25*scale, (matrix[1,2]+matrix[2,1])/scale
+        w, x, y, z = (
+            0.25 * scale,
+            (matrix[2, 1] - matrix[1, 2]) / scale,
+            (matrix[0, 2] - matrix[2, 0]) / scale,
+            (matrix[1, 0] - matrix[0, 1]) / scale,
+        )
+    elif matrix[0, 0] > matrix[1, 1] and matrix[0, 0] > matrix[2, 2]:
+        scale = np.sqrt(1.0 + matrix[0, 0] - matrix[1, 1] - matrix[2, 2]) * 2.0
+        w, x, y, z = (
+            (matrix[2, 1] - matrix[1, 2]) / scale,
+            0.25 * scale,
+            (matrix[0, 1] + matrix[1, 0]) / scale,
+            (matrix[0, 2] + matrix[2, 0]) / scale,
+        )
+    elif matrix[1, 1] > matrix[2, 2]:
+        scale = np.sqrt(1.0 + matrix[1, 1] - matrix[0, 0] - matrix[2, 2]) * 2.0
+        w, x, y, z = (
+            (matrix[0, 2] - matrix[2, 0]) / scale,
+            (matrix[0, 1] + matrix[1, 0]) / scale,
+            0.25 * scale,
+            (matrix[1, 2] + matrix[2, 1]) / scale,
+        )
     else:
-        scale = np.sqrt(1.0 + matrix[2,2] - matrix[0,0] - matrix[1,1]) * 2.0
-        w, x, y, z = (matrix[1,0]-matrix[0,1])/scale, (matrix[0,2]+matrix[2,0])/scale, (matrix[1,2]+matrix[2,1])/scale, 0.25*scale
+        scale = np.sqrt(1.0 + matrix[2, 2] - matrix[0, 0] - matrix[1, 1]) * 2.0
+        w, x, y, z = (
+            (matrix[1, 0] - matrix[0, 1]) / scale,
+            (matrix[0, 2] + matrix[2, 0]) / scale,
+            (matrix[1, 2] + matrix[2, 1]) / scale,
+            0.25 * scale,
+        )
     result = QQuaternion(float(w), float(x), float(y), float(z))
     result.normalize()
     return result
+
 
 def decompose_face_transform(facial_transformation_matrix):
     matrix = np.asarray(facial_transformation_matrix, dtype=np.float64)
@@ -82,17 +113,19 @@ class FacePoseSmoother:
         self.position = None
         self.rotation = None
         self.scale = None
+        self.temple_positions = None
 
     def reset(self):
         self.position = None
         self.rotation = None
         self.scale = None
+        self.temple_positions = None
 
     def update(self, matrix):
         if matrix is None:
             self.reset()
             return None
-        _, _ = decompose_face_transform(matrix)
+        decompose_face_transform(matrix)
         anchored_position = face_model_anchor_position(matrix)
         position = QVector3D(*(float(value) for value in anchored_position))
         basis = np.asarray(matrix, dtype=np.float64)[:3, :3]
@@ -121,14 +154,23 @@ class FacePoseSmoother:
             self.rotation.normalize()
         return self.position, QQuaternion(self.rotation)
 
-    def update_pose(self, position, rotation_matrix, scale):
+    def update_pose(self, position, rotation_matrix, scale, temple_positions=None):
         target_position = QVector3D(*(float(value) for value in position))
-        target_rotation = _quaternion_from_rotation(np.asarray(rotation_matrix, dtype=np.float64))
+        target_rotation = _quaternion_from_rotation(
+            np.asarray(rotation_matrix, dtype=np.float64)
+        )
         target_scale = float(scale)
+        targets = None
+        if temple_positions is not None:
+            targets = {
+                name: QVector3D(*(float(value) for value in point))
+                for name, point in temple_positions.items()
+            }
         if self.position is None or self.rotation is None or self.scale is None:
             self.position = target_position
             self.rotation = target_rotation
             self.scale = target_scale
+            self.temple_positions = targets
         else:
             self.position = QVector3D(
                 self.position.x() + self.alpha * (target_position.x() - self.position.x()),
@@ -138,39 +180,75 @@ class FacePoseSmoother:
             self.rotation = QQuaternion.slerp(self.rotation, target_rotation, self.alpha)
             self.rotation.normalize()
             self.scale += self.alpha * (target_scale - self.scale)
-        return QVector3D(self.position), QQuaternion(self.rotation), float(self.scale)
+            if targets is not None:
+                if self.temple_positions is None:
+                    self.temple_positions = targets
+                else:
+                    self.temple_positions = {
+                        name: QVector3D(
+                            old.x() + self.alpha * (targets[name].x() - old.x()),
+                            old.y() + self.alpha * (targets[name].y() - old.y()),
+                            old.z() + self.alpha * (targets[name].z() - old.z()),
+                        )
+                        for name, old in self.temple_positions.items()
+                    }
+        return (
+            QVector3D(self.position),
+            QQuaternion(self.rotation),
+            float(self.scale),
+            None if self.temple_positions is None else {
+                name: QVector3D(point)
+                for name, point in self.temple_positions.items()
+            },
+        )
+
 
 class GlassesQuickView(QQuickWidget):
-    """Display camera frames and a face-anchored GLB model in one Qt view."""
+    """Display the camera and independently head-bound glasses components."""
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self._provider = CameraImageProvider()
         self.engine().addImageProvider("camera", self._provider)
         self._frame_number = 0
         self._pose_smoother = FacePoseSmoother(alpha=0.35)
+        desktop_root = Path(__file__).resolve().parents[1]
+        assets = desktop_root / "assets" / "models" / "accessories"
+        qml_path = desktop_root / "iris" / "ui" / "qml" / "glasses_view.qml"
+        model_paths = {
+            "modelSource": assets / "rectangular-acetate-glasses-front.glb",
+            "leftTempleSource": assets / "rectangular-acetate-glasses-left-temple.glb",
+            "rightTempleSource": assets / "rectangular-acetate-glasses-right-temple.glb",
+        }
+        if not qml_path.is_file() or any(not path.is_file() for path in model_paths.values()):
+            raise FileNotFoundError("IRIS Quick 3D QML or split glasses assets are missing")
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
         self.setClearColor(Qt.GlobalColor.black)
-        desktop_root = Path(__file__).resolve().parents[1]
-        qml_path = desktop_root / "iris" / "ui" / "qml" / "glasses_view.qml"
-        model_path = desktop_root / "assets" / "models" / "accessories" / "rectangular-acetate-glasses.glb"
-        if not qml_path.is_file() or not model_path.is_file():
-            raise FileNotFoundError("IRIS Quick 3D QML or GLB model asset is missing")
         self.setSource(QUrl.fromLocalFile(str(qml_path)))
         if self.status() == QQuickWidget.Status.Error:
             errors = "; ".join(error.toString() for error in self.errors())
             raise RuntimeError(f"Cannot load IRIS Quick 3D view: {errors}")
-        self.rootObject().setProperty("modelSource", QUrl.fromLocalFile(str(model_path)))
-        self.rootObject().setProperty("modelScale", 88.76)
-        self.rootObject().setProperty("frameSource", "image://camera/frame/0")
+        root = self.rootObject()
+        for prop, path in model_paths.items():
+            root.setProperty(prop, QUrl.fromLocalFile(str(path)))
+        root.setProperty("modelScale", 88.76)
+        root.setProperty("frameSource", "image://camera/frame/0")
+
     def set_video_frame(self, frame_rgb: np.ndarray):
         frame = np.asarray(frame_rgb)
         if frame.ndim != 3 or frame.shape[2] != 3 or frame.dtype != np.uint8:
             raise ValueError("frame_rgb must be an HxWx3 uint8 RGB image")
         height, width, _ = frame.shape
-        image = QImage(np.ascontiguousarray(frame).data, width, height, width*3, QImage.Format.Format_RGB888).copy()
+        image = QImage(
+            np.ascontiguousarray(frame).data, width, height, width * 3,
+            QImage.Format.Format_RGB888,
+        ).copy()
         self._provider.set_image(image)
         self._frame_number += 1
-        self.rootObject().setProperty("frameSource", f"image://camera/frame/{self._frame_number}")
+        self.rootObject().setProperty(
+            "frameSource", f"image://camera/frame/{self._frame_number}"
+        )
+
     def set_face_transform(self, matrix):
         root = self.rootObject()
         pose = self._pose_smoother.update(matrix)
@@ -181,32 +259,44 @@ class GlassesQuickView(QQuickWidget):
         root.setProperty("facePosition", position)
         root.setProperty("faceRotation", rotation)
         root.setProperty("hasFace", True)
+
     def set_face_binding(self, landmarks, matrix=None, projection=None):
         root = self.rootObject()
         if landmarks is None or matrix is None or projection is None:
             self._pose_smoother.reset()
             root.setProperty("hasFace", False)
             return
+
         binding = estimate_glasses_binding_pose(landmarks, matrix, projection)
-        if binding is None:
+        head_binding = build_head_binding(landmarks, matrix, projection)
+        if binding is None or head_binding is None:
             root.setProperty("hasFace", False)
             return
-        position, rotation, scale = self._pose_smoother.update_pose(
-            binding.position_cm, binding.rotation, binding.scale_scene_units
+
+        temple_positions = {
+            "left": head_binding.anchor(HeadAnchor.LEFT_TEMPLE),
+            "right": head_binding.anchor(HeadAnchor.RIGHT_TEMPLE),
+        }
+        position, rotation, scale, smoothed_temples = self._pose_smoother.update_pose(
+            binding.position_cm,
+            binding.rotation,
+            binding.scale_scene_units,
+            temple_positions,
         )
+        if smoothed_temples is None:
+            root.setProperty("hasFace", False)
+            return
         root.setProperty("facePosition", position)
         root.setProperty("faceRotation", rotation)
         root.setProperty("modelScale", scale)
+        root.setProperty("leftTemplePosition", smoothed_temples["left"])
+        root.setProperty("rightTemplePosition", smoothed_temples["right"])
         root.setProperty("hasFace", True)
 
-    def set_camera_projection(
-        self, vertical_fov: float, principal_x: float, principal_y: float
-    ):
-        root = self.rootObject()
-        root.setProperty("cameraFov", float(vertical_fov))
+    def set_camera_projection(self, vertical_fov: float, principal_x: float, principal_y: float):
         from PySide6.QtGui import QVector2D
-
-        root.setProperty(
+        self.rootObject().setProperty("cameraFov", float(vertical_fov))
+        self.rootObject().setProperty(
             "principalPoint", QVector2D(float(principal_x), float(principal_y))
         )
 

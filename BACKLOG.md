@@ -503,3 +503,41 @@ Cette correction élimine une conversion d'orientation fragile, mais ne prouve p
 - Le module Head Binding est pour l'instant autonome ; il n'est pas encore branché dans le rendu Qt Quick 3D.
 - Le GLB actuel est chargé comme un seul `RuntimeLoader`. Il faut inspecter et, si nécessaire, séparer la monture avant, les charnières et les deux branches pour leur appliquer des transformations locales distinctes.
 - La prochaine étape est de connecter les ancres aux branches du modèle, puis de valider en vues de profil et en rotations sur la webcam. Ne pas présenter les ancres d'oreilles estimées comme des détections réelles.
+
+## Session 2026-12-01 — Séparation et intégration des branches de lunettes
+
+### Modèle 3D
+- Inspection du GLB source : la monture avant, les verres, les plaquettes et les branches étaient des maillages distincts, mais les deux branches partageaient un seul maillage.
+- Ajout de `desktop/scripts/split_glasses_branches.py`.
+- Génération de trois assets :
+  - `rectangular-acetate-glasses-front.glb` : monture avant, pont, plaquettes et verres ;
+  - `rectangular-acetate-glasses-left-temple.glb` : branche gauche indépendante, 184 triangles ;
+  - `rectangular-acetate-glasses-right-temple.glb` : branche droite indépendante, 184 triangles.
+- Les pivots de branches sont placés au niveau des charnières et la translation racine originale est prise en compte dans les vertices.
+
+### Intégration Qt Quick 3D
+- Le QML charge désormais trois `RuntimeLoader` indépendants.
+- `GlassesQuickView` charge les trois GLB séparément.
+- Chaque branche reçoit sa propre position issue des ancres latérales observées par `HeadBindingPose`, et hérite de la rotation/échelle de la tête.
+- Les positions des branches sont lissées avec la pose, afin de limiter les tremblements.
+- Les trois états de chargement (monture, branche gauche, branche droite) sont exposés dans le QML.
+
+### Dépendance runtime découverte et installée
+- Le chargement QML échouait initialement car Qt Quick 3D n'était pas installé dans le runtime local, malgré le script d'installation déjà présent.
+- Exécution de `scripts/install_qt_quick3d_runtime.sh`.
+- Runtime Qt Quick 3D 6.10.2 installé sans privilèges administrateur sous `~/.local/share/iris/qt6-runtime`.
+- Le runtime Python et les imports QML ont ensuite été validés.
+
+### Validation
+- Tests ciblés : 31 réussis.
+- Suite complète : **167 tests réussis**.
+- `compileall` et `git diff --check` : réussis.
+- QML : `Status.Ready`.
+- Les trois GLB ont été chargés par leurs RuntimeLoaders : monture, branche gauche et branche droite = `Success`.
+- Test webcam réel avec MediaPipe + calibration + `GlassesQuickView.set_face_binding` : liaison acceptée à la frame 56 ; les trois modèles étaient chargés et les deux positions de branches ont été mises à jour.
+- Cette validation confirme le pipeline logiciel et le chargement des maillages ; elle ne remplace pas l'inspection visuelle de l'ajustement anatomique sur plusieurs angles.
+
+### À faire ensuite
+- Ouvrir l'interface sur l'écran et vérifier l'alignement réel des charnières, des tempes et des branches en face, profil, tête levée et tête baissée.
+- Ajuster les offsets d'ancrage et l'orientation des branches selon les captures réelles.
+- Ne pas passer aux autres accessoires tant que l'essayage des lunettes n'est pas satisfaisant.
