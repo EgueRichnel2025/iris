@@ -475,3 +475,31 @@ Cette correction élimine une conversion d'orientation fragile, mais ne prouve p
 ### Prochaine tâche
 - Contrôler la projection du flux vidéo et de la caméra 3D sur la même zone d'image ; mesurer l'écart entre les coins externes des yeux détectés et ceux du GLB projeté.
 - Puis contrôler l'arrivée des extrémités des branches vers les oreilles en vues de profil ; ne pas modifier la géométrie des branches avant cette mesure.
+
+## Session 2026-12-01 — Construction du Head Binding
+
+### Diagnostic
+- Dépôt vérifié sur `main`, propre et synchronisé avec `origin/main` avant modification (HEAD `30bb8d5`).
+- Le `FaceBinding` précédent exposait des ancres de tempes issues uniquement du modèle canonique ; il ne calculait pas les positions latérales à partir du visage suivi.
+- MediaPipe Face Landmarker fournit 478 landmarks faciaux, mais pas de véritables landmarks anatomiques d'oreilles. Les repères d'oreilles doivent donc rester des estimations distinctes.
+
+### Changements
+- Ajout de `desktop/iris/vision/head_binding.py` :
+  - ancres latérales observées à partir des landmarks de contour 127/356 et 234/454 ;
+  - conversion des coordonnées normalisées en repères caméra métriques avec la projection calibrée ;
+  - conversion vers le repère canonique local de la tête ;
+  - estimation explicite des racines d'oreilles et de l'arrière du crâne à partir de ratios de largeur faciale configurables ;
+  - distinction stricte entre ancres observées et ancres estimées.
+- Ajout de `desktop/tests/test_head_binding.py` : tests de reconstruction, rotations combinées, échelle, copies d'ancres et entrées invalides.
+
+### Validations
+- Tests ciblés Head Binding + Face Binding + Glasses Binding : 23 réussis.
+- Suite complète : **167 tests réussis**.
+- `compileall` et `git diff --check` : réussis.
+- Test caméra réel : MediaPipe a détecté un visage et produit une liaison valide sur le flux webcam ; largeur faciale estimée 16,66 cm, erreur de reprojection caméra 6,14 px. Les ancres calculées ont été imprimées pour inspection.
+- Cette validation réelle confirme que le calcul fonctionne sur une frame, pas que les racines d'oreilles estimées correspondent exactement à l'anatomie de l'utilisateur.
+
+### Limites / prochaine étape
+- Le module Head Binding est pour l'instant autonome ; il n'est pas encore branché dans le rendu Qt Quick 3D.
+- Le GLB actuel est chargé comme un seul `RuntimeLoader`. Il faut inspecter et, si nécessaire, séparer la monture avant, les charnières et les deux branches pour leur appliquer des transformations locales distinctes.
+- La prochaine étape est de connecter les ancres aux branches du modèle, puis de valider en vues de profil et en rotations sur la webcam. Ne pas présenter les ancres d'oreilles estimées comme des détections réelles.
