@@ -20,6 +20,8 @@ L'application de référence est la version native Python située dans `desktop/
 - [x] Prévoir la gestion du modèle (chargement, erreurs, fermeture propre et asset local intégré au bundle).
 - [x] Estimer la pose de tête (yaw, pitch, roll) depuis six landmarks stables et publier les angles en temps réel.
 
+- [x] Ajouter un diagnostic webcam interactif des sept positions (frontal, yaw gauche/droite, inclinaisons gauche/droite, recul/avance), avec calibration indépendante par position et mesure du mouvement image-à-image.
+
 ### P1 — Effets AR 2D
 - [x] Ajouter un premier accessoire ancré au visage (lunettes) ; chapeaux et oreilles restent à faire.
 - [x] Exploiter les landmarks lissés pour stabiliser la position, l’échelle et la rotation des lunettes.
@@ -541,3 +543,14 @@ Cette correction élimine une conversion d'orientation fragile, mais ne prouve p
 - Ouvrir l'interface sur l'écran et vérifier l'alignement réel des charnières, des tempes et des branches en face, profil, tête levée et tête baissée.
 - Ajuster les offsets d'ancrage et l'orientation des branches selon les captures réelles.
 - Ne pas passer aux autres accessoires tant que l'essayage des lunettes n'est pas satisfaisant.
+
+
+### 2026-12-03 — Validation ciblée du suivi facial et du Head Binding
+
+- Création de `desktop/scripts/diagnose_face_landmarks.py` : diagnostic webcam interactif sans sauvegarde de photos/vidéos, couvrant sept positions. La calibration de projection est réinitialisée à chaque position et les deux secondes de mouvement initial sont exclues des mesures.
+- Correction des métriques : distinction entre dispersion globale des landmarks et déplacement entre images successives ; le taux de Head Binding est calculé uniquement parmi les images dont la projection caméra est disponible.
+- Test complet : 167 tests réussis ; `compileall` et `git diff --check` réussis.
+- Essais webcam ciblés : rotation gauche à environ 40,9° de yaw, 183/183 Head Bindings valides ; inclinaison gauche à 29,1° de roulis, 149/149 valides ; inclinaison droite à 31,6°, 150/150 valides. Dans les deux inclinaisons, toutes les images mesurées au-delà de 20° ont un Head Binding valide (134/134 à gauche, 147/147 à droite).
+- Stabilité frontale : 135/135 visages détectés ; déplacement médian entre images de 0,0025 distance interoculaire et P95 de 0,0343 distance interoculaire.
+- Le balayage général a montré des pertes intermittentes pendant une inclinaison gauche non tenue de manière constante ; les essais ciblés avec angle mesuré et position maintenue n'ont pas reproduit ces échecs. Cette distinction est conservée dans le journal : elle ne prouve pas encore l'ajustement visuel anatomique des lunettes.
+- Aucun seuil géométrique de `head_binding.py` ni code du rendu AR n'a été modifié. Les validations portent sur la détection, la pose et la construction des ancres, pas sur le placement visuel final des branches de lunettes.

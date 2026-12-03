@@ -1302,3 +1302,29 @@ Le chargement GLB est maintenant validé dans un runtime isolé, mais le suivi e
 - Échelle définie à `GLASSES_MODEL_SCALE_PERCENT = 68.0`, soit une largeur effective calculée de 91,12 mm.
 - Fichiers modifiés : `desktop/iris/qt_quick_glasses.py`, `desktop/iris/ui/qml/glasses_view.qml`, `desktop/tests/test_qt_quick_glasses.py`, `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`.
 - L'ancrage et la rotation ne sont pas modifiés par cette correction. Validation webcam réelle à effectuer avant de considérer la taille comme finale.
+
+
+## Session 2026-12-03 — Diagnostic interactif et validation des poses faciales
+
+### Diagnostic et outillage
+- Le premier balayage webcam montrait des pertes ponctuelles de détection pendant certaines rotations et des taux de Head Binding variables lors des inclinaisons. La cause n'était pas suffisamment isolée pour justifier un changement des seuils géométriques.
+- Ajout de `desktop/scripts/diagnose_face_landmarks.py`, outil interactif sans capture persistante d'images/vidéos, couvrant frontal, yaw gauche/droite, roulis gauche/droite et mouvements avant/arrière.
+- Chaque position utilise un calibrateur de projection indépendant ; la période initiale de mouvement est exclue de la calibration et de la mesure.
+- Les métriques distinguent désormais dispersion totale des points et déplacement frame-to-frame (médiane et P95). Le taux de Head Binding est rapporté sur les seules frames où la projection est disponible.
+
+### Validation webcam ciblée
+- Rotation gauche : yaw médian ≈ 40,9° ; 183/183 liaisons Head Binding valides sur les frames où la projection était disponible.
+- Inclinaison gauche : roulis médian ≈ −29,1° ; 149/149 liaisons valides ; 134/134 frames avec amplitude ≥20° valides.
+- Inclinaison droite : roulis médian ≈ +31,6° ; 150/150 liaisons valides ; 147/147 frames avec amplitude ≥20° valides.
+- Stabilité frontale : 135/135 visages détectés ; déplacement médian frame-to-frame ≈0,0025 distance interoculaire ; P95 ≈0,0343 distance interoculaire.
+- Le balayage général a encore montré une baisse ponctuelle du Head Binding sur une inclinaison gauche où la pose variait davantage. Les essais ciblés, avec angle affiché et position maintenue, n'ont pas reproduit ce défaut. Aucun seuil de validation géométrique n'a donc été élargi arbitrairement.
+
+### Tests logiciels
+- Suite complète : **167 passed**.
+- `python -m compileall` sur les modules et le script de diagnostic : réussi.
+- `git diff --check` : réussi.
+- Aucun changement apporté au pipeline de rendu des lunettes ; cette session valide le suivi facial et la génération des ancres, pas encore l'ajustement anatomique visuel du GLB.
+
+### Fichiers concernés
+- Ajout : `desktop/scripts/diagnose_face_landmarks.py`.
+- Mise à jour : `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`.
