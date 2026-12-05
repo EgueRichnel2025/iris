@@ -22,6 +22,18 @@ L'application de référence est la version native Python située dans `desktop/
 
 - [x] Ajouter un diagnostic webcam interactif des sept positions (frontal, yaw gauche/droite, inclinaisons gauche/droite, recul/avance), avec calibration indépendante par position et mesure du mouvement image-à-image.
 
+
+### P0 — Rejeu géométrique et sessions de référence
+- [x] Protéger `desktop/data/sessions/` dans `.gitignore` avant toute capture biométrique.
+- [x] Extraire une fonction partagée pour le calcul du binding et son lissage de pose live/rejeu.
+- [x] Ajouter un rejeu géométrique depuis landmarks bruts et matrices brutes, avec EMA, calibrateur et réinitialisation à la perte du visage.
+- [x] Ajouter les tests synthétiques de parité avec le chemin géométrique live (tolérance 1e-9) et de déterminisme strict (`np.array_equal`).
+- [ ] Ajouter l'enregistrement des entrées brutes et des sorties live de référence dans un format de session versionné.
+- [ ] Valider la parité 1e-9 sur une vraie session enregistrée ; les tests actuels utilisent des entrées synthétiques.
+- [ ] Ajouter le rejeu vidéo sans perte (FFV1/BGR) et mesurer le déterminisme MediaPipe.
+- [ ] Enregistrer l'affichage effectif côté Qt, les timestamps capture/inférence et les segments étiquetés.
+
+
 ### P1 — Effets AR 2D
 - [x] Ajouter un premier accessoire ancré au visage (lunettes) ; chapeaux et oreilles restent à faire.
 - [x] Exploiter les landmarks lissés pour stabiliser la position, l’échelle et la rotation des lunettes.
@@ -554,3 +566,19 @@ Cette correction élimine une conversion d'orientation fragile, mais ne prouve p
 - Stabilité frontale : 135/135 visages détectés ; déplacement médian entre images de 0,0025 distance interoculaire et P95 de 0,0343 distance interoculaire.
 - Le balayage général a montré des pertes intermittentes pendant une inclinaison gauche non tenue de manière constante ; les essais ciblés avec angle mesuré et position maintenue n'ont pas reproduit ces échecs. Cette distinction est conservée dans le journal : elle ne prouve pas encore l'ajustement visuel anatomique des lunettes.
 - Aucun seuil géométrique de `head_binding.py` ni code du rendu AR n'a été modifié. Les validations portent sur la détection, la pose et la construction des ancres, pas sur le placement visuel final des branches de lunettes.
+
+
+### 2026-12-05 — Première brique de rejeu géométrique
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Ajout de `/desktop/data/sessions/` à `.gitignore`. | `git check-ignore -v desktop/data/sessions/session-test/frames.npz` confirme l'exclusion avant tout enregistrement. Commit `d783b9c` — `chore: ignore local face-tracking sessions`. |
+| 2 | Extraction de `compute_smoothed_glasses_pose` et utilisation dans `GlassesQuickView.set_face_binding`. | Le chemin live et le rejeu appellent désormais la même fonction de calcul binding + lissage final. |
+| 3 | Ajout de `GeometryReplayProcessor`. | Réinjecte les landmarks bruts float32 et matrices float32 ; reconstruit l'EMA 0,65, le calibrateur médian 12/3, le binding et le lissage de pose 0,35. Les pertes de visage réinitialisent les états correspondants ; les trous de `frame_id` sont permis. |
+| 4 | Ajout de tests synthétiques de parité et déterminisme. | Parité avec le chemin live simulé à `atol=1e-9`, puis deux rejeux comparés par `np.array_equal`. Le critère sur une session webcam réellement enregistrée reste à valider après l'implémentation du sérialiseur. |
+| 5 | Suite complète desktop. | **170 passed** ; `compileall iris tests` réussi ; `git diff --check` réussi. |
+| 6 | Tentative de `uv run pytest`. | Échec de build editable dû à la découverte setuptools de plusieurs packages de premier niveau (`iris`, `assets`). La suite a été exécutée avec succès via `desktop/.venv/bin/python -m pytest -q`. Aucun changement de packaging effectué dans cette étape. |
+
+Fichiers modifiés : `desktop/iris/qt_quick_glasses.py`, ajout `desktop/iris/vision/geometry_replay.py`, ajout `desktop/tests/test_geometry_replay.py`, `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`.
+
+Limite explicite : aucune session réelle n'a encore été enregistrée ; la vidéo sans perte, le hash des frames, les timestamps capture/inférence et le journal de rendu Qt restent hors périmètre de ce premier commit d'implémentation.

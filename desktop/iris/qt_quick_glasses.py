@@ -203,6 +203,34 @@ class FacePoseSmoother:
         )
 
 
+def compute_smoothed_glasses_pose(landmarks, matrix, projection, smoother):
+    """Run the exact binding and pose-smoothing step used by the live view.
+
+    Missing input resets the pose smoother. A geometrically rejected binding
+    hides the glasses but deliberately preserves smoother state, matching the
+    existing live behavior.
+    """
+    if landmarks is None or matrix is None or projection is None:
+        smoother.reset()
+        return None
+
+    binding = estimate_glasses_binding_pose(landmarks, matrix, projection)
+    head_binding = build_head_binding(landmarks, matrix, projection)
+    if binding is None or head_binding is None:
+        return None
+
+    temple_positions = {
+        "left": head_binding.anchor(HeadAnchor.LEFT_TEMPLE),
+        "right": head_binding.anchor(HeadAnchor.RIGHT_TEMPLE),
+    }
+    return smoother.update_pose(
+        binding.position_cm,
+        binding.rotation,
+        binding.scale_scene_units,
+        temple_positions,
+    )
+
+
 class GlassesQuickView(QQuickWidget):
     """Display the camera and independently head-bound glasses components."""
 
@@ -267,22 +295,13 @@ class GlassesQuickView(QQuickWidget):
             root.setProperty("hasFace", False)
             return
 
-        binding = estimate_glasses_binding_pose(landmarks, matrix, projection)
-        head_binding = build_head_binding(landmarks, matrix, projection)
-        if binding is None or head_binding is None:
+        pose = compute_smoothed_glasses_pose(
+            landmarks, matrix, projection, self._pose_smoother
+        )
+        if pose is None:
             root.setProperty("hasFace", False)
             return
-
-        temple_positions = {
-            "left": head_binding.anchor(HeadAnchor.LEFT_TEMPLE),
-            "right": head_binding.anchor(HeadAnchor.RIGHT_TEMPLE),
-        }
-        position, rotation, scale, smoothed_temples = self._pose_smoother.update_pose(
-            binding.position_cm,
-            binding.rotation,
-            binding.scale_scene_units,
-            temple_positions,
-        )
+        position, rotation, scale, smoothed_temples = pose
         if smoothed_temples is None:
             root.setProperty("hasFace", False)
             return

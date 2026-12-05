@@ -1328,3 +1328,30 @@ Le chargement GLB est maintenant validé dans un runtime isolé, mais le suivi e
 ### Fichiers concernés
 - Ajout : `desktop/scripts/diagnose_face_landmarks.py`.
 - Mise à jour : `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`.
+
+
+## Session 2026-12-05 — Protection biométrique et rejeu géométrique déterministe
+
+### Objectif
+Commencer l'étape 1 par les tests de rejeu géométrique et la protection Git des données faciales, sans démarrer encore l'enregistrement vidéo.
+
+### Décisions et changements
+- `.gitignore` : exclusion de `/desktop/data/sessions/` avant toute capture de landmarks ou de vidéo. Vérification par `git check-ignore -v` réussie. Commit séparé : `d783b9c` — `chore: ignore local face-tracking sessions`.
+- `desktop/iris/qt_quick_glasses.py` : extraction de `compute_smoothed_glasses_pose`. `GlassesQuickView.set_face_binding` utilise désormais cette fonction commune, ce qui évite de maintenir deux versions du calcul de binding et du lissage final.
+- `desktop/iris/vision/geometry_replay.py` : ajout de `GeometryReplayProcessor`. Les entrées sont les landmarks bruts float32, les matrices float32, `frame_id`, `timestamp_ms` et les dimensions. Le rejeu reconstruit le lissage EMA des landmarks, le calibrateur médian et le lissage final de la pose. Les pertes de visage réinitialisent les états comme dans le chemin live. Les trous de `frame_id` sont autorisés et conservés dans l'ordre ; les timestamps doivent rester strictement croissants.
+- `desktop/tests/test_geometry_replay.py` : ajout d'une parité synthétique entre le rejeu et le chemin live simulé, tolérance absolue `1e-9`, ainsi que d'une comparaison stricte `np.array_equal` entre deux rejeux.
+- `BACKLOG.md` : ajout du suivi de rejeu géométrique et des éléments encore à construire.
+
+### Validation
+- Baseline avant changement : **167 passed**.
+- Tests ciblés `test_geometry_replay.py` + `test_qt_quick_glasses.py` : **10 passed**.
+- Suite complète après changement : **170 passed**.
+- `compileall iris tests` : réussi.
+- `git diff --check` : réussi.
+- `uv run pytest` n'a pas pu construire le package editable : setuptools détecte plusieurs packages top-level (`iris`, `assets`). Validation effectuée avec l'environnement déjà installé `desktop/.venv/bin/python -m pytest -q`. Le problème de packaging est consigné, sans modification hors périmètre.
+
+### Limites et suite immédiate
+- Le test de parité utilise encore des entrées synthétiques et un chemin live simulé ; il ne prouve pas encore la parité sur une session webcam réellement enregistrée.
+- Aucun fichier de session n'a été enregistré.
+- À faire ensuite : format versionné de session contenant les entrées brutes et les sorties live de référence, puis comparaison sur une session réelle. La vidéo FFV1/BGR, les hash par frame, la mesure de déterminisme MediaPipe et l'observation du frame effectivement rendu par Qt viendront après.
+- Aucun seuil géométrique, axe, projection ni asset de lunettes n'a été modifié.
