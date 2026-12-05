@@ -31,3 +31,6 @@ Thumbs.db
 # Local media and test artifacts
 playwright-report/
 test-results/
+
+# Local face-tracking sessions (biometric data; never commit)
+/desktop/data/sessions/
