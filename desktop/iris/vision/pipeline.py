@@ -73,6 +73,10 @@ class FaceVisionPipeline:
         )
         return VisionFrameResult(timestamp_ms, faces, smoothed, matrices)
 
+    def reset(self) -> None:
+        """Clear temporal landmark state without closing the detector task."""
+        self._smoothers.clear()
+
     def close(self) -> None:
         if self._is_open:
             self.detector.close()

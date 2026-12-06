@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -196,3 +197,14 @@ def test_saved_session_replays_against_independent_live_path_at_one_e_minus_nine
     assert comparison.passed
     assert comparison.mismatched_frames == ()
     assert comparison.max_absolute_error <= 1e-9
+    assert comparison.dropped_input_frames == 0
+
+    incomplete_metadata = dict(session.metadata)
+    incomplete_metadata["capture"] = {"recording": {"dropped_frames": 2}}
+    incomplete_session = replace(session, metadata=incomplete_metadata)
+    incomplete_comparison = compare_geometry_session(
+        incomplete_session, tolerance=1e-9
+    )
+    assert incomplete_comparison.mismatched_frames == ()
+    assert incomplete_comparison.dropped_input_frames == 2
+    assert not incomplete_comparison.passed

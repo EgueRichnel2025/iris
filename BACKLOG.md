@@ -28,7 +28,14 @@ L'application de référence est la version native Python située dans `desktop/
 - [x] Extraire une fonction partagée pour le calcul du binding et son lissage de pose live/rejeu.
 - [x] Ajouter un rejeu géométrique depuis landmarks bruts et matrices brutes, avec EMA, calibrateur et réinitialisation à la perte du visage.
 - [x] Ajouter les tests synthétiques de parité avec le chemin géométrique live (tolérance 1e-9) et de déterminisme strict (`np.array_equal`).
-- [ ] Ajouter l'enregistrement des entrées brutes et des sorties live de référence dans un format de session versionné.
+- [x] Ajouter l'enregistrement des entrées brutes et des sorties live de référence dans un format de session versionné.
+  - [x] Connecter `CameraThread` à un flux géométrique activable explicitement, avec `frame_id`, timestamp MediaPipe strictement croissant, timestamp monotone de capture-read et fin d'inférence.
+  - [x] Collecter les dimensions réelles, le backend, les options MediaPipe, le miroir, le prétraitement, le chemin/hash du modèle et les paramètres de lissage/calibrateur.
+  - [x] Réinitialiser l'EMA landmarks, le calibrateur de projection et le lisseur de pose à la frontière de session, pour que le rejeu démarre du même état vierge.
+  - [x] Récupérer la référence après `GlassesQuickView.set_face_binding`, sans lancer une seconde chaîne géométrique concurrente.
+  - [x] Ajouter `GeometrySessionCapture` : thread d'ingestion, file bornée (256 par défaut), copies de snapshots et comptage/identification des frames abandonnées dans le manifeste ; compression NPZ atomique à l'arrêt.
+  - [x] Refuser le statut de parité si une frame d'entrée a été abandonnée, même si les frames restantes correspondent dans la tolérance.
+  - [x] Ajouter les méthodes explicites `MainWindow.start_geometry_recording()` / `stop_geometry_recording()` ; aucun enregistrement automatique ni bouton de capture ajouté.
 - [ ] Valider la parité 1e-9 sur une vraie session enregistrée ; les tests actuels utilisent des entrées synthétiques.
 - [ ] Ajouter le rejeu vidéo sans perte (FFV1/BGR) et mesurer le déterminisme MediaPipe.
 - [ ] Enregistrer l'affichage effectif côté Qt, les timestamps capture/inférence et les segments étiquetés.
@@ -600,3 +607,22 @@ Limite explicite : aucune session réelle n'a encore été enregistrée ; la vid
 Fichiers : ajout `desktop/iris/vision/geometry_session.py`, ajout `desktop/tests/test_geometry_session.py`, mise à jour `BACKLOG.md` et `docs/development/DEVELOPMENT_LOG.md`.
 
 Limites : l'enregistreur est actuellement une API de stockage, pas encore branchée à `CameraThread` ni à une interface de démarrage/arrêt. Les métadonnées MediaPipe/caméra doivent être fournies par l'appelant ; le hash du modèle est calculé si `model_path` est fourni. Aucune session biométrique réelle n'a été capturée. L'étape suivante est l'intégration d'une capture non bloquante via thread et file bornée, puis le rejeu d'une vraie session.
+
+
+### 2026-12-06 — Branchement de l'enregistrement géométrique à la caméra
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Ajout de `GeometryFramePacket` et du signal `CameraThread.geometry_frame_ready`. | Chaque frame lue reçoit un `frame_id` commençant à 0, un timestamp VIDEO MediaPipe strictement croissant, `t_capture_ns` à la sortie de `capture.read()` et `t_inference_done_ns` à la fin de `vision_pipeline.process()`. Les gaps de frame_id restent possibles. |
+| 2 | Préservation du chemin live hors enregistrement. | Le flux géométrique détaillé ne s'active que via `set_geometry_stream_enabled(True)`. Sans session, le signal `face_binding_updated` historique continue d'alimenter l'interface ; aucune copie supplémentaire de landmarks bruts n'est émise pour l'enregistrement. |
+| 3 | Métadonnées de capture. | Backend caméra, index, dimensions réelles, résolution demandée, FPS rapporté, miroir horizontal, paramètres MediaPipe, conversion BGR→RGB, chemin modèle/hash et paramètres EMA/calibrateur sont collectés. Le timestamp de capture est celui du retour OpenCV, pas un timestamp matériel du capteur. |
+| 4 | Référence du rendu live. | `GlassesQuickView.set_face_binding` retourne maintenant la pose réellement calculée après binding et lissage (position, quaternion, échelle, ancres et projection). `MainWindow` enregistre cette référence pour le même frame_id/timestamp ; aucune seconde chaîne de calcul parallèle n'est utilisée comme vérité terrain. |
+| 5 | File non bloquante. | Nouveau `GeometrySessionCapture` : thread d'ingestion séparé, file bornée (256), snapshots copiés, frames rejetées comptabilisées. Le thread consomme la file et alimente le recorder mémoire ; la compression `frames.npz` et l'écriture atomique se font à l'arrêt, pas à chaque frame. |
+| 6 | Commandes d'activation explicite. | Méthodes `MainWindow.start_geometry_recording()` et `stop_geometry_recording()`. Le chemin détaillé est désactivé par défaut. Les sessions seront écrites dans `desktop/data/sessions/`, déjà ignoré par Git. |
+| 7 | Tests. | Tests ajoutés pour les paquets, timestamps égaux à la milliseconde, frame ids, absence de flux détaillé par défaut, remise à zéro des états avant la session, ref live retournée par la vue, routage GUI, saturation de file et comptage des pertes. |
+| 8 | Réinitialisation déterministe au début de session. | Avant d'activer le flux, `MainWindow` vide le lisseur Qt ; au premier frame de session, `CameraThread` remet à zéro l'EMA MediaPipe aval et le calibrateur de projection. Les frames commencées avant l'activation ne sont pas admises dans la session. |
+| 9 | Validation complète. | **184 passed** ; `compileall iris tests` réussi ; `git diff --check` réussi ; import de `iris.main_window` réussi dans le venv desktop. |
+
+Fichiers modifiés : `desktop/iris/camera.py`, `desktop/iris/main_window.py`, `desktop/iris/qt_quick_glasses.py`, ajout `desktop/iris/vision/geometry_capture.py`, tests `test_camera_vision.py`, `test_qt_quick_glasses.py`, ajout `test_geometry_capture.py` et `test_geometry_frame_routing.py`.
+
+Limites : aucune session biométrique réelle n'a été lancée ni sauvegardée ; les tests caméra utilisent `FakeCapture` et des landmarks synthétiques. Le stockage reste géométrique, sans vidéo FFV1/BGR. Le frame réellement affiché par Qt n'est pas encore associé à `frame_id` ; la synchronisation vidéo/pose doit être ajoutée plus tard. La file bornée limite le travail en attente mais le recorder accumule les frames en mémoire jusqu'à l'arrêt : les premières sessions réelles devront rester courtes et contrôlées. Le test `1e-9` sur une session webcam réelle reste à faire. Toute session où `dropped_frames > 0` est automatiquement déclarée non concluante par `compare_geometry_session`, car une observation manquante rompt l'historique temporel.

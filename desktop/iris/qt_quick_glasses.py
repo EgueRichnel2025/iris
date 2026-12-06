@@ -288,29 +288,58 @@ class GlassesQuickView(QQuickWidget):
         root.setProperty("faceRotation", rotation)
         root.setProperty("hasFace", True)
 
-    def set_face_binding(self, landmarks, matrix=None, projection=None):
+    def set_face_binding(
+        self, landmarks, matrix=None, projection=None, *, frame_id=None, timestamp_ms=None
+    ):
+        """Update the live glasses and return the exact post-smoothing reference."""
         root = self.rootObject()
         if landmarks is None or matrix is None or projection is None:
             self._pose_smoother.reset()
             root.setProperty("hasFace", False)
-            return
+            return None
 
         pose = compute_smoothed_glasses_pose(
             landmarks, matrix, projection, self._pose_smoother
         )
         if pose is None:
             root.setProperty("hasFace", False)
-            return
+            return None
         position, rotation, scale, smoothed_temples = pose
         if smoothed_temples is None:
             root.setProperty("hasFace", False)
-            return
+            return None
         root.setProperty("facePosition", position)
         root.setProperty("faceRotation", rotation)
         root.setProperty("modelScale", scale)
         root.setProperty("leftTemplePosition", smoothed_temples["left"])
         root.setProperty("rightTemplePosition", smoothed_temples["right"])
         root.setProperty("hasFace", True)
+
+        if frame_id is None or timestamp_ms is None:
+            return None
+        from iris.vision.geometry_replay import GeometryReplayOutput
+
+        return GeometryReplayOutput(
+            frame_id=int(frame_id),
+            timestamp_ms=int(timestamp_ms),
+            position_cm=np.asarray(
+                (position.x(), position.y(), position.z()), dtype=np.float64
+            ),
+            rotation_wxyz=np.asarray(
+                (rotation.scalar(), rotation.x(), rotation.y(), rotation.z()),
+                dtype=np.float64,
+            ),
+            scale_scene_units=float(scale),
+            left_temple_cm=np.asarray(
+                (smoothed_temples["left"].x(), smoothed_temples["left"].y(),
+                 smoothed_temples["left"].z()), dtype=np.float64
+            ),
+            right_temple_cm=np.asarray(
+                (smoothed_temples["right"].x(), smoothed_temples["right"].y(),
+                 smoothed_temples["right"].z()), dtype=np.float64
+            ),
+            projection=projection,
+        )
 
     def set_camera_projection(self, vertical_fov: float, principal_x: float, principal_y: float):
         from PySide6.QtGui import QVector2D

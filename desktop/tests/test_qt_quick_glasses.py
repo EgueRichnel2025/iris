@@ -80,3 +80,57 @@ def test_glasses_scale_matches_calibrated_front_frame_width():
     effective_width_cm = model_front_width_m * GLASSES_MODEL_SCALE_PERCENT
     assert GLASSES_MODEL_SCALE_PERCENT == pytest.approx(68.0)
     assert effective_width_cm == pytest.approx(9.112)
+
+
+def test_live_glasses_binding_returns_exact_displayed_pose_reference(monkeypatch):
+    from PySide6.QtGui import QQuaternion, QVector3D
+
+    import iris.qt_quick_glasses as quick_glasses
+    from iris.qt_quick_glasses import GlassesQuickView
+    from iris.vision.camera_calibration import CameraProjection
+    from iris.vision.geometry_replay import GeometryReplayOutput
+
+    class FakeRoot:
+        def __init__(self):
+            self.properties = {}
+
+        def setProperty(self, name, value):
+            self.properties[name] = value
+
+    class FakeView:
+        def __init__(self):
+            self.root = FakeRoot()
+
+        def rootObject(self):
+            return self.root
+
+    position = QVector3D(1.0, 2.0, 3.0)
+    rotation = QQuaternion(1.0, 0.0, 0.0, 0.0)
+    temples = {"left": QVector3D(-4.0, 1.0, 30.0), "right": QVector3D(4.0, 1.0, 30.0)}
+    monkeypatch.setattr(
+        quick_glasses,
+        "compute_smoothed_glasses_pose",
+        lambda *_args: (position, rotation, 88.0, temples),
+    )
+    view = FakeView()
+    view._pose_smoother = object()
+    projection = CameraProjection(360.0, 361.0, 320.0, 240.0, 640, 480, 0.1)
+
+    reference = GlassesQuickView.set_face_binding(
+        view,
+        np.zeros((478, 3), dtype=np.float32),
+        np.eye(4, dtype=np.float32),
+        projection,
+        frame_id=7,
+        timestamp_ms=123,
+    )
+
+    assert isinstance(reference, GeometryReplayOutput)
+    assert (reference.frame_id, reference.timestamp_ms) == (7, 123)
+    np.testing.assert_array_equal(reference.position_cm, [1.0, 2.0, 3.0])
+    np.testing.assert_array_equal(reference.rotation_wxyz, [1.0, 0.0, 0.0, 0.0])
+    np.testing.assert_array_equal(reference.left_temple_cm, [-4.0, 1.0, 30.0])
+    np.testing.assert_array_equal(reference.right_temple_cm, [4.0, 1.0, 30.0])
+    assert reference.scale_scene_units == 88.0
+    assert reference.projection is projection
+    assert view.root.properties["hasFace"] is True

@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 import cv2
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QCoreApplication, Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QFrame,
@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from iris.accessories import ACCESSORIES
 from iris.camera import CameraThread
 from iris.effects import EFFECTS
+from iris.vision.geometry_capture import GeometrySessionCapture
 
 try:
     from iris.qt_quick_glasses import GlassesQuickView
@@ -41,11 +42,16 @@ class MainWindow(QMainWindow):
         self.current_frame = None
         self.camera = CameraThread()
         self.glasses_view = None
+        self._geometry_recording_requested = False
+        self._geometry_requested_session_id: str | None = None
+        self._geometry_capture: GeometrySessionCapture | None = None
+        self._geometry_session_root = Path(__file__).resolve().parents[1] / "data" / "sessions"
 
         self._build_interface()
         self.camera.image_ready.connect(self._show_frame)
         self.camera.video_frame_ready.connect(self._show_video_frame)
         self.camera.face_binding_updated.connect(self._update_glasses_binding)
+        self.camera.geometry_frame_ready.connect(self._process_geometry_frame)
         self.camera.camera_projection_updated.connect(self._update_camera_projection)
         self.camera.raw_frame_ready.connect(self._remember_frame)
         self.camera.camera_ready.connect(self._camera_started)
@@ -245,13 +251,74 @@ class MainWindow(QMainWindow):
         if self.glasses_view is not None:
             self.glasses_view.set_face_transform(matrix)
 
-    def _update_glasses_binding(self, binding_data: object) -> None:
+    def start_geometry_recording(self, session_id: str | None = None) -> None:
+        """Arm an explicit local geometry recording; no recording starts by default."""
+        if self.glasses_view is None:
+            raise RuntimeError("the live glasses view is unavailable")
+        if not self.camera.isRunning():
+            raise RuntimeError("start the camera before requesting a geometry session")
+        if self._geometry_recording_requested or self._geometry_capture is not None:
+            raise RuntimeError("a geometry session is already active")
+        if not self.camera._capture_metadata:
+            raise RuntimeError("wait until the first camera/MediaPipe frame is processed")
+        self._geometry_requested_session_id = session_id
+        self._geometry_recording_requested = True
+        # Begin the recorded sequence with the same empty pose-smoother state
+        # that GeometryReplayProcessor uses at the start of a session.
+        self.glasses_view.set_face_binding(None)
+        self.camera.set_geometry_stream_enabled(True)
+
+    def stop_geometry_recording(self) -> Path:
+        """Stop the requested session, drain queued frames, and save it locally."""
+        self.camera.set_geometry_stream_enabled(False)
+        QCoreApplication.processEvents()
+        self._geometry_recording_requested = False
+        self._geometry_requested_session_id = None
+        if self._geometry_capture is None:
+            raise RuntimeError("no geometry session has received frames")
+        capture = self._geometry_capture
+        self._geometry_capture = None
+        return capture.stop_and_save()
+
+    def _process_geometry_frame(self, packet: object) -> None:
+        reference = None
         if self.glasses_view is not None:
-            if binding_data is None:
+            if packet.reset_binding:
                 self.glasses_view.set_face_binding(None)
-            else:
-                landmarks, matrix, projection = binding_data
-                self.glasses_view.set_face_binding(landmarks, matrix, projection)
+            elif packet.binding_landmarks is not None:
+                reference = self.glasses_view.set_face_binding(
+                    packet.binding_landmarks,
+                    packet.face_matrix,
+                    packet.projection,
+                    frame_id=packet.frame_id,
+                    timestamp_ms=packet.timestamp_ms,
+                )
+
+        if not self._geometry_recording_requested and self._geometry_capture is None:
+            return
+        if self._geometry_capture is None:
+            capture_metadata = dict(packet.capture_metadata)
+            processing = dict(capture_metadata.pop("processing", {}))
+            if self.glasses_view is not None:
+                processing["pose_alpha"] = float(self.glasses_view._pose_smoother.alpha)
+            self._geometry_capture = GeometrySessionCapture(
+                self._geometry_session_root,
+                packet.frame_width,
+                packet.frame_height,
+                metadata=capture_metadata,
+                model_path=packet.model_path,
+                session_id=self._geometry_requested_session_id,
+                processing=processing,
+            )
+        self._geometry_capture.submit(
+            packet.frame_id,
+            packet.timestamp_ms,
+            packet.landmarks_raw,
+            packet.face_matrix,
+            t_capture_ns=packet.t_capture_ns,
+            t_inference_done_ns=packet.t_inference_done_ns,
+            reference=reference,
+        )
 
     def _update_camera_projection(
         self, vertical_fov: float, principal_x: float, principal_y: float
@@ -309,6 +376,13 @@ class MainWindow(QMainWindow):
     def _toggle_camera(self) -> None:
         if self.camera.isRunning():
             self.camera.stop()
+            QCoreApplication.processEvents()
+            if self._geometry_capture is not None:
+                self.stop_geometry_recording()
+            else:
+                self.camera.set_geometry_stream_enabled(False)
+                self._geometry_recording_requested = False
+                self._geometry_requested_session_id = None
             self.camera_button.setText("Activer la caméra")
             self.capture_button.setEnabled(False)
             self.camera_view.clear()
@@ -342,4 +416,10 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event) -> None:  # noqa: N802
         if self.camera.isRunning():
             self.camera.stop()
+            QCoreApplication.processEvents()
+        if self._geometry_capture is not None:
+            self.stop_geometry_recording()
+        else:
+            self.camera.set_geometry_stream_enabled(False)
+            self._geometry_recording_requested = False
         event.accept()

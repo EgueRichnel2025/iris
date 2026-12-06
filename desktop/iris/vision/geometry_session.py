@@ -425,10 +425,15 @@ class GeometrySessionComparison:
     mismatched_frames: tuple[int, ...]
     max_absolute_error: float
     tolerance: float
+    dropped_input_frames: int
 
     @property
     def passed(self) -> bool:
-        return self.reference_frames > 0 and not self.mismatched_frames
+        return (
+            self.reference_frames > 0
+            and not self.mismatched_frames
+            and self.dropped_input_frames == 0
+        )
 
 
 def replay_geometry_session(session: GeometrySession) -> list[GeometryReplayOutput | None]:
@@ -471,10 +476,18 @@ def compare_geometry_session(
         max_error = max(max_error, error)
         if not np.isfinite(error) or error > tolerance:
             mismatches.append(int(session.frame_ids[index]))
+    capture_metadata = session.metadata.get("capture", {})
+    recording_metadata = (
+        capture_metadata.get("recording", {})
+        if isinstance(capture_metadata, Mapping)
+        else {}
+    )
+    dropped_input_frames = int(recording_metadata.get("dropped_frames", 0))
     return GeometrySessionComparison(
         frames_compared=compared,
         reference_frames=int(np.count_nonzero(session.reference_valid)),
         mismatched_frames=tuple(mismatches),
         max_absolute_error=max_error,
         tolerance=float(tolerance),
+        dropped_input_frames=dropped_input_frames,
     )

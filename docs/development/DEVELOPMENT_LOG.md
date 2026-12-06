@@ -1383,3 +1383,40 @@ Créer le format persistant de sessions géométriques afin de sauvegarder les o
 - La collecte des options MediaPipe, du backend caméra, des résolutions demandée/réelle, du miroir et du chemin modèle sera fournie au constructeur par le futur intégrateur caméra.
 - La capture non bloquante, le thread d'écriture, la file bornée et le comptage des frames abandonnées restent à implémenter avant tout enregistrement réel.
 - Le test de parité utilise le chemin live simulé sur données synthétiques ; la validation à `1e-9` sur session webcam réelle reste ouverte.
+
+
+## Session 2026-12-06 — Intégration de la capture géométrique dans CameraThread
+
+### Objectif
+Brancher le format de session versionné sur le flux caméra, récupérer des entrées brutes et les sorties exactes du rendu live, et valider les horodatages/identifiants/abandons sans lancer de capture biométrique réelle.
+
+### Architecture et décisions
+- `CameraThread` attribue un `frame_id` monotone à chaque frame lue. `t_capture_ns` est mesuré juste après le retour de `capture.read()` ; `timestamp_ms` est dérivé de cette horloge monotone et corrigé si nécessaire pour rester strictement croissant, comme l'exige MediaPipe VIDEO. `t_inference_done_ns` est mesuré immédiatement après le retour du pipeline MediaPipe. Ce n'est pas un timestamp matériel fourni par la caméra.
+- Nouveau `GeometryFramePacket` contient la frame identity, les temps, les dimensions effectives, landmarks bruts et matrice bruts, entrées de binding live, état de reset, métadonnées de capture et chemin modèle. Les landmarks/matrices ne sont copiés et émis dans ce paquet que lorsqu'une session est explicitement armée.
+- Hors enregistrement, la voie historique `face_binding_updated` reste active. Le flux détaillé `geometry_frame_ready` est activé uniquement par `set_geometry_stream_enabled(True)`, ce qui évite de perturber le flux caméra habituel avec des copies de données biométriques.
+- La vue Qt Quick calcule toujours la pose une seule fois. `GlassesQuickView.set_face_binding(..., frame_id, timestamp_ms)` retourne les valeurs qu'elle vient réellement d'appliquer après binding et lissage ; `MainWindow` utilise ce retour comme référence persistée. Aucun second calcul géométrique parallèle n'est utilisé comme référence live.
+- Frontière de session déterministe : `MainWindow.start_geometry_recording()` remet d'abord à zéro le `FacePoseSmoother` Qt ; `CameraThread` détecte le passage désactivé→activé et, avant l'inférence de la première frame admise, remet à zéro l'EMA aval de `FaceVisionPipeline`, le calibrateur de projection et la projection courante. Une frame dont le traitement avait commencé avant l'activation n'est pas enregistrée. Le rejeu commence ainsi avec les mêmes états initiaux.
+- Les métadonnées incluent backend/index caméra, résolution demandée et réelle, FPS rapporté, miroir, prétraitement BGR→RGB, options Face Landmarker, chemin modèle (pour calcul SHA-256) et paramètres de traitement.
+- Nouveau `GeometrySessionCapture` : queue bornée de 256 éléments par défaut, snapshots copiés, thread consommateur distinct et comptage de `attempted_frames`, `accepted_frames`, `written_frames`, `dropped_frames` et liste `dropped_frame_ids` dans le manifeste. Le thread alimente le recorder en mémoire ; NPZ compressé et renommage atomique sont réalisés lors de l'arrêt.
+- Le rejeu ne doit pas déclarer une session complète lorsque des frames ont été abandonnées : le processeur live a intégré ces observations dans ses EMA alors que le rejeu ne les voit pas. `GeometrySessionComparison.passed` est donc faux dès que `dropped_input_frames > 0`, même sans erreur numérique sur les frames restantes.
+- `MainWindow.start_geometry_recording()` et `stop_geometry_recording()` fournissent une activation explicite. Aucun bouton, démarrage automatique ou appel de capture n'a été ajouté. Les fichiers sont destinés à `desktop/data/sessions/`, exclu de Git.
+
+### Problèmes rencontrés et corrections
+- Les tests historiques injectent un faux résultat pipeline ne contenant pas `faces`. Un fallback de test vers `smoothed_faces` a été conservé pour les doubles de tests ; le vrai `FaceVisionPipeline` conserve bien `faces` bruts.
+- La résolution Python système n'inclut pas `PySide6.QtQuick`. La suite doit être exécutée dans `desktop/.venv`. Le module capture garde l'import de `GeometrySessionRecorder` paresseux pour ne pas rendre l'import de `MainWindow` dépendant du runtime Qt Quick 3D tant que la capture n'est pas effectivement créée.
+- La granularité milliseconde de `timestamp_ms` peut théoriquement produire des doublons ; le timestamp MediaPipe est désormais ajusté au minimum à `dernier + 1`, tout en conservant séparément le temps monotone ns de capture-read. Un test couvre deux temps capture dans la même milliseconde.
+
+### Validation
+- Tests caméra/capture/vue/routage ciblés avant l'ajout du test d'état initial : **25 passed**.
+- Suite complète après ajout de tests pour reset pipeline et frontière de session : **184 passed**.
+- `python -m compileall -q iris tests` : réussi.
+- `git diff --check` : réussi.
+- Import `from iris.main_window import MainWindow` dans `desktop/.venv` : réussi.
+- Vérification `git check-ignore -v desktop/data/sessions/test/frames.npz` : chemin exclu par `.gitignore`.
+
+### Limites et suite
+- Aucun visage réel n'a été capturé ; les tests utilisent `FakeCapture` et des landmarks synthétiques.
+- L'archive géométrique est accumulée en mémoire jusqu'à l'arrêt ; la file bornée contrôle les éléments en attente, mais n'impose pas de limite à la durée/au volume total de session. Les premières vraies sessions doivent rester courtes.
+- Pas encore de vidéo sans perte, hash des frames vidéo, ou association du frame effectivement affiché par Qt au `frame_id`.
+- Le prochain test de validation doit être une courte session explicitement démarrée puis arrêtée par l'appelant, vérification du manifeste, `compare_geometry_session(..., tolerance=1e-9)`, et suppression locale après validation.
+- Aucun seuil de `head_binding.py`, axe, projection, asset GLB ou transformation des lunettes n'a été modifié.

@@ -113,3 +113,22 @@ def test_pipeline_clears_facial_transform_when_face_is_lost():
     result = pipeline.process(np.zeros((2, 2, 3), dtype=np.uint8), 10)
 
     assert result.facial_transformation_matrices == ()
+
+
+def test_explicit_pipeline_reset_clears_history_without_reopening_detector():
+    first = np.array([[0.2, 0.2, 0.2]], dtype=np.float32)
+    second = np.array([[0.8, 0.8, 0.8]], dtype=np.float32)
+    detector = FakeDetector([(first,), (second,), (second,)])
+    pipeline = FaceVisionPipeline(detector, smoother_alpha=0.1)
+    pipeline.open()
+
+    pipeline.process(np.zeros((2, 2, 3), dtype=np.uint8), 1)
+    smoothed_before_reset = pipeline.process(
+        np.zeros((2, 2, 3), dtype=np.uint8), 2
+    ).smoothed_faces[0]
+    pipeline.reset()
+    result_after_reset = pipeline.process(np.zeros((2, 2, 3), dtype=np.uint8), 3)
+
+    np.testing.assert_allclose(smoothed_before_reset, [[0.26, 0.26, 0.26]])
+    np.testing.assert_array_equal(result_after_reset.smoothed_faces[0], second)
+    assert detector.opened and not detector.closed

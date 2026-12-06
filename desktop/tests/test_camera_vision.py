@@ -46,11 +46,18 @@ class FakeVisionPipeline:
         self.opened = False
         self.closed = False
         self.timestamps = []
+        self.reset_count = 0
+        self.events = []
+
+    def reset(self):
+        self.reset_count += 1
+        self.events.append("reset")
 
     def open(self):
         self.opened = True
 
     def process(self, frame, timestamp_ms):
+        self.events.append("process")
         self.timestamps.append(timestamp_ms)
         landmarks = np.zeros((478, 3), dtype=np.float32)
         landmarks[:, :2] = 0.5
@@ -64,12 +71,16 @@ def test_camera_thread_runs_face_pipeline_and_releases_resources(monkeypatch):
     capture = FakeCapture()
     pipeline = FakeVisionPipeline()
     monkeypatch.setattr(camera_module.cv2, "VideoCapture", lambda *_args: capture)
-    monkeypatch.setattr(camera_module.time, "monotonic_ns", iter([1_000_000, 2_000_000]).__next__)
+    monkeypatch.setattr(camera_module.time, "monotonic_ns", iter([1_000_000, 1_100_000, 2_000_000, 2_100_000]).__next__)
 
     pose_estimator = FakePoseEstimator()
     camera = CameraThread(vision_pipeline=pipeline, pose_estimator=pose_estimator)
     detected_counts = []
     poses = []
+    geometry_packets = []
+    legacy_bindings = []
+    camera.geometry_frame_ready.connect(geometry_packets.append)
+    camera.face_binding_updated.connect(legacy_bindings.append)
     camera.face_count_updated.connect(detected_counts.append)
     camera.head_pose_updated.connect(lambda yaw, pitch, roll: poses.append((yaw, pitch, roll)))
 
@@ -82,6 +93,10 @@ def test_camera_thread_runs_face_pipeline_and_releases_resources(monkeypatch):
     assert detected_counts == [1, 1]
     assert poses == [(12.0, -4.0, 3.0), (12.0, -4.0, 3.0)]
     assert len(pose_estimator.calls) == 2
+    assert geometry_packets == []
+    assert legacy_bindings == [None, None]
+    assert camera._capture_metadata["camera"]["actual_width"] == 48
+    assert camera._capture_metadata["camera"]["actual_height"] == 32
 
 
 def test_camera_keeps_running_when_vision_initialization_fails(monkeypatch):
@@ -112,7 +127,7 @@ def test_pose_failure_does_not_stop_face_detection(monkeypatch):
     monkeypatch.setattr(
         camera_module.time,
         "monotonic_ns",
-        iter([1_000_000, 2_000_000]).__next__,
+        iter([1_000_000, 1_100_000, 2_000_000, 2_100_000]).__next__,
     )
 
     camera = CameraThread(
@@ -153,7 +168,7 @@ def test_camera_resets_pose_when_face_disappears(monkeypatch):
     monkeypatch.setattr(
         camera_module.time,
         "monotonic_ns",
-        iter([1_000_000, 2_000_000]).__next__,
+        iter([1_000_000, 1_100_000, 2_000_000, 2_100_000]).__next__,
     )
 
     camera = CameraThread(
@@ -181,7 +196,7 @@ def test_camera_skips_legacy_glasses_overlay_for_qt_quick_3d(monkeypatch):
     monkeypatch.setattr(camera_module.cv2, "VideoCapture", lambda *_args: capture)
     monkeypatch.setattr(
         camera_module.time, "monotonic_ns",
-        iter([1_000_000, 2_000_000]).__next__,
+        iter([1_000_000, 1_100_000, 2_000_000, 2_100_000]).__next__,
     )
     monkeypatch.setattr(
         camera_module,
@@ -213,7 +228,7 @@ def test_camera_emits_face_transform_for_gui_thread(monkeypatch):
     monkeypatch.setattr(camera_module.cv2, "VideoCapture", lambda *_args: capture)
     monkeypatch.setattr(
         camera_module.time, "monotonic_ns",
-        iter([1_000_000, 2_000_000]).__next__,
+        iter([1_000_000, 1_100_000, 2_000_000, 2_100_000]).__next__,
     )
     camera = CameraThread(vision_pipeline=pipeline, pose_estimator=FakePoseEstimator())
     transforms = []
@@ -229,3 +244,48 @@ def test_camera_emits_face_transform_for_gui_thread(monkeypatch):
     assert len(video_frames) == 2
     assert video_frames[0].ndim == 3 and video_frames[0].shape[2] == 3
     assert video_frames[0].dtype == np.uint8
+
+
+def test_camera_emits_geometry_packets_with_monotonic_identity_and_timings(monkeypatch):
+    capture = FakeCapture()
+    pipeline = FakeVisionPipeline()
+    raw = np.full((478, 3), 0.25, dtype=np.float32)
+    smoothed = np.full((478, 3), 0.3, dtype=np.float32)
+
+    def process_geometry_frame(frame, timestamp_ms):
+        pipeline.events.append("process")
+        pipeline.timestamps.append(timestamp_ms)
+        return SimpleNamespace(
+            timestamp_ms=timestamp_ms,
+            faces=(raw,),
+            smoothed_faces=(smoothed,),
+            facial_transformation_matrices=(),
+            face_count=1,
+        )
+    pipeline.process = process_geometry_frame
+    monkeypatch.setattr(camera_module.cv2, "VideoCapture", lambda *_args: capture)
+    monkeypatch.setattr(
+        camera_module.time,
+        "monotonic_ns",
+        iter([1_000_000, 1_100_000, 1_050_000, 1_200_000]).__next__,
+    )
+
+    camera = CameraThread(vision_pipeline=pipeline, pose_estimator=FakePoseEstimator())
+    camera.set_geometry_stream_enabled(True)
+    packets = []
+    camera.geometry_frame_ready.connect(packets.append)
+    camera.run()
+
+    assert pipeline.reset_count == 1
+    assert pipeline.events == ["reset", "process", "process"]
+    assert [packet.frame_id for packet in packets] == [0, 1]
+    assert [packet.timestamp_ms for packet in packets] == [1, 2]
+    assert [packet.t_capture_ns for packet in packets] == [1_000_000, 1_050_000]
+    assert [packet.t_inference_done_ns for packet in packets] == [1_100_000, 1_200_000]
+    assert all(packet.frame_width == 48 and packet.frame_height == 32 for packet in packets)
+    assert all(packet.landmarks_raw.dtype == np.float32 for packet in packets)
+    np.testing.assert_array_equal(packets[0].landmarks_raw, raw)
+    assert all(packet.face_matrix is None for packet in packets)
+    assert all(packet.reset_binding for packet in packets)
+    assert packets[0].capture_metadata["camera"]["actual_width"] == 48
+    assert packets[0].capture_metadata["camera"]["actual_height"] == 32
