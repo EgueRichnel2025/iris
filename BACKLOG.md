@@ -582,3 +582,21 @@ Cette correction élimine une conversion d'orientation fragile, mais ne prouve p
 Fichiers modifiés : `desktop/iris/qt_quick_glasses.py`, ajout `desktop/iris/vision/geometry_replay.py`, ajout `desktop/tests/test_geometry_replay.py`, `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`.
 
 Limite explicite : aucune session réelle n'a encore été enregistrée ; la vidéo sans perte, le hash des frames, les timestamps capture/inférence et le journal de rendu Qt restent hors périmètre de ce premier commit d'implémentation.
+
+
+### 2026-12-06 — Format de session géométrique versionné
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Ajout de `desktop/iris/vision/geometry_session.py`. | Format `schema_version=1` : `session.json` + `frames.npz`, stockage compressé sans perte, écriture dans un dossier temporaire puis renommage atomique. |
+| 2 | Définition des entrées. | `frame_id`, `timestamp_ms`, `t_capture_ns`, `t_inference_done_ns`, landmarks bruts `(478,3)` float32, matrice `(4,4)` float32 ; frames sans visage conservées par sentinelles NaN explicites. |
+| 3 | Définition des références live. | Position, quaternion, échelle, deux ancres de branches et projection stockés en float64 ; les références ne sont jamais utilisées comme entrées du rejeu. |
+| 4 | Métadonnées. | Dimensions, versions Python/NumPy/OpenCV/MediaPipe/PySide6, plateforme, commit/branche Git, SHA-256 du modèle si son chemin est fourni, paramètres du pipeline et métadonnées de capture (options MediaPipe, caméra, prétraitement, miroir, résolution demandée/réelle, etc.). |
+| 5 | Intégrité et validation. | SHA-256 de `frames.npz`, refus des schémas inconnus, `allow_pickle=False`, validation des formes/dtypes, timestamps et identifiants croissants, masques de données manquantes et sorties de référence. |
+| 6 | Rejeu depuis une session. | `replay_geometry_session` reprend les paramètres de traitement du manifeste ; `compare_geometry_session` compare les sorties recalculées aux références live, par défaut à `1e-9`. |
+| 7 | Tests. | Round-trip, précision float32/float64, frames sans visage, matrice manquante, identité de référence, corruption SHA-256, monotonie des identifiants/timestamps et comparaison à un chemin live synthétique indépendant. |
+| 8 | Validation complète. | **177 passed** ; `compileall iris tests` réussi ; `git diff --check` réussi. |
+
+Fichiers : ajout `desktop/iris/vision/geometry_session.py`, ajout `desktop/tests/test_geometry_session.py`, mise à jour `BACKLOG.md` et `docs/development/DEVELOPMENT_LOG.md`.
+
+Limites : l'enregistreur est actuellement une API de stockage, pas encore branchée à `CameraThread` ni à une interface de démarrage/arrêt. Les métadonnées MediaPipe/caméra doivent être fournies par l'appelant ; le hash du modèle est calculé si `model_path` est fourni. Aucune session biométrique réelle n'a été capturée. L'étape suivante est l'intégration d'une capture non bloquante via thread et file bornée, puis le rejeu d'une vraie session.

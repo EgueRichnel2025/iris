@@ -1355,3 +1355,31 @@ Commencer l'étape 1 par les tests de rejeu géométrique et la protection Git d
 - Aucun fichier de session n'a été enregistré.
 - À faire ensuite : format versionné de session contenant les entrées brutes et les sorties live de référence, puis comparaison sur une session réelle. La vidéo FFV1/BGR, les hash par frame, la mesure de déterminisme MediaPipe et l'observation du frame effectivement rendu par Qt viendront après.
 - Aucun seuil géométrique, axe, projection ni asset de lunettes n'a été modifié.
+
+
+## Session 2026-12-06 — Format de session géométrique versionné
+
+### Objectif
+Créer le format persistant de sessions géométriques afin de sauvegarder les observations brutes et les sorties live de référence, puis de rejouer les observations sans réutiliser les sorties de référence comme entrées.
+
+### Implémentation
+- Nouveau module `desktop/iris/vision/geometry_session.py`.
+- `GeometrySessionRecorder` accumule des frames en conservant strictement les landmarks et matrices float32. Les frames sans visage sont présentes dans la séquence et représentées par des tableaux NaN contrôlés ; une frame avec landmarks mais sans matrice est également représentable.
+- Les timestamps `timestamp_ms`, `t_capture_ns` et `t_inference_done_ns` sont stockés avec les `frame_id`. Les trous d'identifiants sont autorisés ; l'ordre des identifiants et timestamps doit rester strictement croissant.
+- Les sorties live de référence sont stockées en float64 : translation, quaternion, échelle, ancres des deux branches et paramètres de projection. Elles ne sont jamais transmises au processeur de rejeu.
+- Chaque session est composée de `session.json` et `frames.npz`. Le manifeste inclut le schéma, les dimensions, les versions de l'environnement, les informations Git, le SHA-256 du modèle lorsque `model_path` est fourni, les paramètres de lissage/calibrateur et les métadonnées de capture fournies par l'appelant. L'archive NPZ est protégée par SHA-256.
+- L'écriture est préparée dans un dossier temporaire puis publiée par renommage du dossier, afin de ne pas exposer une session partiellement écrite.
+- `load_geometry_session` refuse les versions inconnues, désactive pickle, contrôle l'intégrité, les formes, les dtypes, les valeurs manquantes et la monotonie temporelle.
+- `replay_geometry_session` rejoue les seules entrées brutes avec les paramètres du manifeste. `compare_geometry_session` confronte les sorties recalculées aux sorties live de référence avec une tolérance par défaut de `1e-9`.
+
+### Tests et validation
+- Tests dédiés : round-trip, conservation exacte des dtypes et valeurs, frames sans visage, landmarks sans matrice, rejet de dtypes incorrects, rejet d'une référence associée à une autre frame, détection de corruption SHA-256, monotonie, et comparaison contre un chemin live synthétique indépendant.
+- Suite complète : **177 passed**.
+- `compileall iris tests` : réussi.
+- `git diff --check` : réussi.
+
+### Limites connues
+- L'API de stockage n'est pas encore branchée à `CameraThread`. Aucune capture webcam réelle n'a été faite.
+- La collecte des options MediaPipe, du backend caméra, des résolutions demandée/réelle, du miroir et du chemin modèle sera fournie au constructeur par le futur intégrateur caméra.
+- La capture non bloquante, le thread d'écriture, la file bornée et le comptage des frames abandonnées restent à implémenter avant tout enregistrement réel.
+- Le test de parité utilise le chemin live simulé sur données synthétiques ; la validation à `1e-9` sur session webcam réelle reste ouverte.
