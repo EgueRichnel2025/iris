@@ -1451,3 +1451,33 @@ Brancher le format de session versionné sur le flux caméra, récupérer des en
 - Aucune capture n'a été démarrée, aucun fichier biométrique n'a été écrit et l'interface caméra n'a pas été sollicitée.
 - Étape suivante inchangée : exposer une activation/arrêt clairement contrôlable pour une courte session réelle, puis inspecter le manifeste, le nombre de frames abandonnées et la parité à `1e-9`. La mémoire du recorder impose de garder cette première session courte.
 - Aucun seuil de `head_binding.py`, axe, projection, GLB, pivot ou transformation du modèle de lunettes n'a été modifié.
+
+
+## Session 2026-12-08 — Contrôles UI pour les sessions géométriques opt-in
+
+### Objectif
+Rendre le démarrage et l'arrêt d'une session géométrique accessibles depuis l'interface native IRIS, avec un état compréhensible et une information claire sur les données enregistrées. Cette étape ne lance pas de capture réelle.
+
+### Implémentation
+- `CameraThread.capture_metadata_ready` expose l'état de disponibilité des métadonnées, sans obliger la fenêtre à lire directement `_capture_metadata`.
+- Ajout dans `MainWindow` des boutons « Démarrer une session géométrique » et « Arrêter et sauvegarder ». Ils sont initialement désactivés ; le démarrage devient possible uniquement lorsque la caméra tourne, que la première frame a fourni les métadonnées et que la vue géométrique 3D existe.
+- Le flux `geometry_frame_ready` reste désactivé tant que l'utilisateur n'a pas cliqué sur Démarrer. La remise à zéro du lisseur Qt et le reset pipeline/calibrateur sur la première frame de session restent ceux de l'implémentation précédente.
+- Ajout d'un indicateur d'état couvrant l'initialisation, l'état prêt, l'armement (première frame pas encore reçue), l'enregistrement, la sauvegarde, l'annulation avant toute frame et la sauvegarde terminée avec le nombre de frames. L'état de sauvegarde désactive temporairement les commandes.
+- Le bouton Arrêter désactive d'abord le flux détaillé, laisse traiter les paquets Qt déjà en attente, puis draine la file d'écriture et publie le dossier de session. Un arrêt avant réception de la première frame annule la demande sans créer de session vide.
+- Texte d'information dans l'interface : données biométriques géométriques (landmarks faciaux bruts, matrices et poses 3D), enregistrement local uniquement, aucune vidéo/photo écrite, activation manuelle. Les sessions restent dans `desktop/data/sessions/`, ignoré par Git.
+
+### Défaut découvert pendant le smoke test et correction
+L'instanciation de `MainWindow` échouait car `CameraThread.face_binding_updated` était connecté à `self._update_glasses_binding`, mais cette méthode n'existait pas. Le callback a été rétabli : une absence de binding efface la pose, sinon le tuple `(landmarks, matrice, projection)` est transmis à `GlassesQuickView.set_face_binding`. Ce routage restaure le chemin live historique lorsque le flux géométrique détaillé est désactivé. Un test couvre l'update et le reset.
+
+### Tests et validation
+- Tests ciblés caméra/UI/routage : **14 passed**. Les tests d'interface tournent avec `QT_QPA_PLATFORM=offscreen`, caméra factice et vue 3D factice ; ils couvrent l'attente des métadonnées, l'absence d'activation automatique, le clic explicite, l'annulation avant la première frame, l'indicateur d'enregistrement et l'état de sauvegarde avec nombre de frames.
+- Suite complète desktop : **188 passed**.
+- `desktop/.venv/bin/python -m compileall -q iris tests` : réussi.
+- `git diff --check` : réussi.
+- `git check-ignore -v desktop/data/sessions/ui-test/frames.npz` : chemin ignoré, aucune session de test publiée dans le dépôt.
+
+### Limites et prochaine action
+- Ce smoke test valide la création de la fenêtre et les transitions UI avec des doubles ; il ne valide pas encore l'interface avec webcam physique ni le runtime Qt Quick 3D sur une session en mouvement.
+- Aucune webcam réelle n'a été ouverte, aucune donnée biométrique n'a été capturée et aucune session n'a été créée pendant cette session de développement.
+- Étape suivante : lancer manuellement depuis IRIS une courte session webcam, arrêter depuis l'interface, inspecter `session.json` et `frames.npz`, vérifier `dropped_frames == 0`, puis lancer `compare_geometry_session(..., tolerance=1e-9)`. Garder la première session brève, car le recorder accumule les données en mémoire jusqu'à l'arrêt.
+- Aucune modification des seuils `head_binding.py`, des axes, de la projection, des GLB, des pivots ou des dimensions du modèle de lunettes.

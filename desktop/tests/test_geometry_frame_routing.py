@@ -37,6 +37,7 @@ def test_geometry_frame_routing_records_actual_view_reference(monkeypatch, tmp_p
         _geometry_capture=None,
         _geometry_session_root=tmp_path,
         _geometry_requested_session_id="routing-test",
+        _update_geometry_recording_controls=lambda: None,
     )
     monkeypatch.setattr(main_window_module, "GeometrySessionCapture", FakeCapture)
     raw = np.zeros((478, 3), dtype=np.float32)
@@ -89,7 +90,7 @@ def test_starting_geometry_session_resets_live_pose_before_camera_stream():
     view = FakeGlassesView(reference=None)
 
     class FakeCamera:
-        _capture_metadata = {"camera": {"actual_width": 640}}
+        capture_metadata_ready = True
 
         def __init__(self):
             self.enabled_values = []
@@ -107,6 +108,8 @@ def test_starting_geometry_session_resets_live_pose_before_camera_stream():
         _geometry_recording_requested=False,
         _geometry_capture=None,
         _geometry_requested_session_id=None,
+        _update_geometry_recording_controls=lambda: None,
+        geometry_status_label=SimpleNamespace(setToolTip=lambda _value: None),
     )
 
     MainWindow.start_geometry_recording(fake, "explicit-session")
@@ -115,3 +118,17 @@ def test_starting_geometry_session_resets_live_pose_before_camera_stream():
     assert camera.enabled_values == [True]
     assert fake._geometry_recording_requested is True
     assert fake._geometry_requested_session_id == "explicit-session"
+
+
+def test_legacy_live_binding_signal_updates_and_clears_glasses_view():
+    view = FakeGlassesView(reference=None)
+    fake = SimpleNamespace(glasses_view=view)
+    landmarks = np.zeros((478, 3), dtype=np.float32)
+    matrix = np.eye(4, dtype=np.float32)
+    projection = object()
+
+    MainWindow._update_glasses_binding(fake, (landmarks, matrix, projection))
+    MainWindow._update_glasses_binding(fake, None)
+
+    assert view.calls[0][0] == (landmarks, matrix, projection)
+    assert view.calls[1][0] == (None,)

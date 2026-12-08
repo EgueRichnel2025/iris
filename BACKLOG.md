@@ -35,8 +35,10 @@ L'application de référence est la version native Python située dans `desktop/
   - [x] Récupérer la référence après `GlassesQuickView.set_face_binding`, sans lancer une seconde chaîne géométrique concurrente.
   - [x] Ajouter `GeometrySessionCapture` : thread d'ingestion, file bornée (256 par défaut), copies de snapshots et comptage/identification des frames abandonnées dans le manifeste ; compression NPZ atomique à l'arrêt.
   - [x] Refuser le statut de parité si une frame d'entrée a été abandonnée, même si les frames restantes correspondent dans la tolérance.
+  - [x] Ajouter les méthodes explicites `MainWindow.start_geometry_recording()` / `stop_geometry_recording()` et les commandes Démarrer/Arrêter dans l'interface ; aucun enregistrement automatique.
+  - [x] N'activer le démarrage qu'après disponibilité de la caméra, des métadonnées et de la vue 3D ; afficher les états armement, enregistrement, sauvegarde, annulation et session sauvegardée.
+  - [x] Informer l'utilisateur que les landmarks/matrices/poses géométriques sont des données biométriques stockées localement et qu'aucune vidéo/photo n'est écrite.
 - [x] Comparer la présence/absence d'une pose live et d'une pose rejouée sur chaque frame, y compris lorsque la référence live est absente.
-  - [x] Ajouter les méthodes explicites `MainWindow.start_geometry_recording()` / `stop_geometry_recording()` ; aucun enregistrement automatique ni bouton de capture ajouté.
 - [ ] Valider la parité 1e-9 sur une vraie session enregistrée ; les tests actuels utilisent des entrées synthétiques.
 - [ ] Ajouter le rejeu vidéo sans perte (FFV1/BGR) et mesurer le déterminisme MediaPipe.
 - [ ] Enregistrer l'affichage effectif côté Qt, les timestamps capture/inférence et les segments étiquetés.
@@ -641,3 +643,20 @@ Limites : aucune session biométrique réelle n'a été lancée ni sauvegardée 
 | 6 | Validation complète. | **184 passed** ; `compileall -q iris tests` réussi ; `git diff --check` réussi. |
 
 Fichiers modifiés : `desktop/iris/vision/geometry_session.py`, `desktop/tests/test_geometry_session.py`, `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`. Aucune capture webcam n'a été lancée et aucun fichier biométrique n'a été créé. Aucun seuil géométrique, modèle, axe, projection ou asset 3D n'a été modifié.
+
+
+### 2026-12-08 — Commandes d'enregistrement géométrique dans l'interface
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Ajout de l'état public `CameraThread.capture_metadata_ready`. | La fenêtre n'accuse plus directement le champ privé `_capture_metadata` ; le bouton de démarrage attend la première frame traitée et ses métadonnées. |
+| 2 | Ajout des contrôles dans `MainWindow`. | Boutons « Démarrer une session géométrique » et « Arrêter et sauvegarder », désactivés selon l'état caméra/session. Aucun démarrage automatique de session. |
+| 3 | Indicateur de session. | États visibles : initialisation, prêt, armement, enregistrement, sauvegarde, annulation avant la première frame et session sauvegardée avec nombre de frames. |
+| 4 | Information de confidentialité dans l'interface. | Mention explicite de données biométriques géométriques (landmarks bruts, matrices et poses 3D), stockage local, absence d'écriture vidéo/photo et activation manuelle. |
+| 5 | Gestion du cycle utilisateur. | Arrêt qui désactive le flux, vide les événements Qt déjà en attente, draine la file d'écriture et sauvegarde la session ; un arrêt avant la première frame annule proprement la demande. |
+| 6 | Restauration du callback live. | Le test d'instanciation de la fenêtre a révélé que `face_binding_updated` était connecté à `_update_glasses_binding`, méthode absente. Le callback est rétabli pour router les landmarks/matrice/projection vers `GlassesQuickView` lorsque la capture détaillée est désactivée. |
+| 7 | Tests ciblés. | **14 passed** pour les tests UI/routage/caméra concernés, avec `QT_QPA_PLATFORM=offscreen` et caméras factices. |
+| 8 | Validation complète. | **188 passed** ; `compileall -q iris tests` réussi ; `git diff --check` réussi. |
+| 9 | Vérification de confidentialité dépôt. | `git check-ignore -v desktop/data/sessions/ui-test/frames.npz` confirme que les sessions locales restent exclues de Git. |
+
+Fichiers modifiés : `desktop/iris/camera.py`, `desktop/iris/main_window.py`, `desktop/tests/test_camera_vision.py`, `desktop/tests/test_geometry_frame_routing.py`, ajout `desktop/tests/test_geometry_session_controls.py`. Aucune caméra réelle n'a été ouverte par cette session de développement ; aucun fichier biométrique n'a été créé.

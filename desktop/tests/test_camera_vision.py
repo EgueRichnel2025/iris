@@ -67,6 +67,16 @@ class FakeVisionPipeline:
         self.closed = True
 
 
+def test_camera_exposes_capture_metadata_readiness():
+    camera = CameraThread(
+        vision_pipeline=FakeVisionPipeline(), pose_estimator=FakePoseEstimator()
+    )
+
+    assert camera.capture_metadata_ready is False
+    camera._capture_metadata = {"camera": {"actual_width": 640, "actual_height": 480}}
+    assert camera.capture_metadata_ready is True
+
+
 def test_camera_thread_runs_face_pipeline_and_releases_resources(monkeypatch):
     capture = FakeCapture()
     pipeline = FakeVisionPipeline()

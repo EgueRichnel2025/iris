@@ -46,6 +46,9 @@ class MainWindow(QMainWindow):
         self._geometry_requested_session_id: str | None = None
         self._geometry_capture: GeometrySessionCapture | None = None
         self._geometry_session_root = Path(__file__).resolve().parents[1] / "data" / "sessions"
+        self._geometry_last_session_path: Path | None = None
+        self._geometry_last_frame_count = 0
+        self._geometry_saving = False
 
         self._build_interface()
         self.camera.image_ready.connect(self._show_frame)
@@ -89,6 +92,9 @@ class MainWindow(QMainWindow):
             QPushButton#secondary:hover { background: #E1D9FF; }
             QLabel#status { color: #477B42; font-size: 11px; font-weight: 800; }
             QLabel#visionStatus { color: #7357D9; font-size: 11px; font-weight: 800; }
+            QLabel#geometryStatus { background: #EEE9FF; color: #6045C5;
+                border-radius: 9px; padding: 8px 11px; font-size: 10px; font-weight: 800; }
+            QLabel#geometryStatus[recording="true"] { background: #FCE9E7; color: #A12F2A; }
             QLabel#hint { color: #85877F; font-size: 11px; }
             QLabel#sideNote { color: #85877F; font-size: 11px; line-height: 1.4; }
         """)
@@ -217,9 +223,49 @@ class MainWindow(QMainWindow):
         controls.addWidget(self.fps_label)
         content_layout.addLayout(controls)
 
+        geometry_controls = QHBoxLayout()
+        self.geometry_start_button = QPushButton("Démarrer une session géométrique")
+        self.geometry_start_button.setObjectName("secondary")
+        self.geometry_start_button.setAccessibleName("Démarrer une session géométrique")
+        self.geometry_start_button.clicked.connect(
+            self._start_geometry_recording_from_ui
+        )
+        self.geometry_start_button.setEnabled(False)
+        geometry_controls.addWidget(self.geometry_start_button)
+
+        self.geometry_stop_button = QPushButton("Arrêter et sauvegarder")
+        self.geometry_stop_button.setObjectName("primary")
+        self.geometry_stop_button.setAccessibleName(
+            "Arrêter et sauvegarder la session géométrique"
+        )
+        self.geometry_stop_button.clicked.connect(
+            self._stop_geometry_recording_from_ui
+        )
+        self.geometry_stop_button.setEnabled(False)
+        geometry_controls.addWidget(self.geometry_stop_button)
+
+        self.geometry_status_label = QLabel(
+            "INITIALISATION DE LA CAPTURE GÉOMÉTRIQUE"
+        )
+        self.geometry_status_label.setObjectName("geometryStatus")
+        self.geometry_status_label.setAccessibleName("État de la session géométrique")
+        geometry_controls.addWidget(self.geometry_status_label, 1)
+        content_layout.addLayout(geometry_controls)
+
+        geometry_notice = QLabel(
+            "Données biométriques géométriques : landmarks faciaux bruts, "
+            "matrices et poses 3D. "
+            "Enregistrement local uniquement ; aucune vidéo ni photo n'est sauvegardée. "
+            "Le démarrage est manuel."
+        )
+        geometry_notice.setObjectName("hint")
+        geometry_notice.setWordWrap(True)
+        content_layout.addWidget(geometry_notice)
+
         hint = QLabel("Les effets sont appliqués directement à l'image de la caméra.")
         hint.setObjectName("hint")
         content_layout.addWidget(hint)
+        self._update_geometry_recording_controls()
 
         shell_layout.addWidget(sidebar)
         shell_layout.addWidget(content, 1)
@@ -247,6 +293,15 @@ class MainWindow(QMainWindow):
         if self.glasses_view is not None and self.camera_stack.currentWidget() is self.glasses_view:
             self.glasses_view.set_video_frame(frame)
 
+    def _update_glasses_binding(self, binding: object) -> None:
+        """Route the legacy live binding while detailed session capture is off."""
+        if self.glasses_view is None:
+            return
+        if binding is None:
+            self.glasses_view.set_face_binding(None)
+        else:
+            self.glasses_view.set_face_binding(*binding)
+
     def _update_glasses_pose(self, matrix: object) -> None:
         if self.glasses_view is not None:
             self.glasses_view.set_face_transform(matrix)
@@ -259,14 +314,18 @@ class MainWindow(QMainWindow):
             raise RuntimeError("start the camera before requesting a geometry session")
         if self._geometry_recording_requested or self._geometry_capture is not None:
             raise RuntimeError("a geometry session is already active")
-        if not self.camera._capture_metadata:
+        if not self.camera.capture_metadata_ready:
             raise RuntimeError("wait until the first camera/MediaPipe frame is processed")
         self._geometry_requested_session_id = session_id
         self._geometry_recording_requested = True
+        self._geometry_last_session_path = None
+        self._geometry_last_frame_count = 0
+        self.geometry_status_label.setToolTip("")
         # Begin the recorded sequence with the same empty pose-smoother state
         # that GeometryReplayProcessor uses at the start of a session.
         self.glasses_view.set_face_binding(None)
         self.camera.set_geometry_stream_enabled(True)
+        self._update_geometry_recording_controls()
 
     def stop_geometry_recording(self) -> Path:
         """Stop the requested session, drain queued frames, and save it locally."""
@@ -275,10 +334,24 @@ class MainWindow(QMainWindow):
         self._geometry_recording_requested = False
         self._geometry_requested_session_id = None
         if self._geometry_capture is None:
+            self._update_geometry_recording_controls()
             raise RuntimeError("no geometry session has received frames")
         capture = self._geometry_capture
         self._geometry_capture = None
-        return capture.stop_and_save()
+        self._geometry_saving = True
+        self._update_geometry_recording_controls()
+        QCoreApplication.processEvents()
+        try:
+            saved_path = capture.stop_and_save()
+        except Exception:
+            self._geometry_saving = False
+            self._update_geometry_recording_controls()
+            raise
+        self._geometry_saving = False
+        self._geometry_last_session_path = saved_path
+        self._geometry_last_frame_count = capture.written_frames
+        self._update_geometry_recording_controls()
+        return saved_path
 
     def _process_geometry_frame(self, packet: object) -> None:
         reference = None
@@ -310,6 +383,7 @@ class MainWindow(QMainWindow):
                 session_id=self._geometry_requested_session_id,
                 processing=processing,
             )
+            self._update_geometry_recording_controls()
         self._geometry_capture.submit(
             packet.frame_id,
             packet.timestamp_ms,
@@ -319,6 +393,69 @@ class MainWindow(QMainWindow):
             t_inference_done_ns=packet.t_inference_done_ns,
             reference=reference,
         )
+
+    def _update_geometry_recording_controls(self) -> None:
+        """Reflect camera readiness and explicit session state in the UI."""
+        available = self.glasses_view is not None
+        camera_ready = self.camera.isRunning() and self.camera.capture_metadata_ready
+        active = (
+            self._geometry_recording_requested
+            or self._geometry_capture is not None
+            or self._geometry_saving
+        )
+
+        self.geometry_start_button.setEnabled(available and camera_ready and not active)
+        self.geometry_stop_button.setEnabled(active and not self._geometry_saving)
+        self.geometry_status_label.setProperty("recording", bool(active))
+
+        if not available:
+            status = "CAPTURE GÉOMÉTRIQUE INDISPONIBLE"
+        elif self._geometry_saving:
+            status = "SAUVEGARDE DE LA SESSION EN COURS"
+        elif self._geometry_capture is not None:
+            status = "ENREGISTREMENT GÉOMÉTRIQUE EN COURS"
+        elif self._geometry_recording_requested:
+            status = "ARMEMENT — EN ATTENTE DE LA PREMIÈRE FRAME"
+        elif not self.camera.isRunning():
+            status = "CAMÉRA ARRÊTÉE — SESSION INACTIVE"
+        elif not self.camera.capture_metadata_ready:
+            status = "INITIALISATION DU SUIVI — PATIENTER"
+        elif self._geometry_last_session_path is not None:
+            status = (
+                f"SESSION SAUVEGARDÉE · {self._geometry_last_frame_count} FRAMES"
+            )
+        else:
+            status = "PRÊT — AUCUNE SESSION EN COURS"
+
+        self.geometry_status_label.setText(status)
+        style = self.geometry_status_label.style()
+        style.unpolish(self.geometry_status_label)
+        style.polish(self.geometry_status_label)
+
+    def _start_geometry_recording_from_ui(self) -> None:
+        """Start only after an explicit click on the geometry-session control."""
+        try:
+            self.start_geometry_recording()
+        except (RuntimeError, ValueError) as exc:
+            self.geometry_status_label.setToolTip(str(exc))
+            self._update_geometry_recording_controls()
+
+    def _stop_geometry_recording_from_ui(self) -> None:
+        """Save an active session, or report cancellation before its first frame."""
+        try:
+            saved_path = self.stop_geometry_recording()
+        except RuntimeError as exc:
+            self.geometry_status_label.setToolTip(str(exc))
+            self._geometry_last_session_path = None
+            self._geometry_last_frame_count = 0
+            self._update_geometry_recording_controls()
+            if "no geometry session" in str(exc):
+                self.geometry_status_label.setText("SESSION ANNULÉE — AUCUNE FRAME REÇUE")
+        except Exception as exc:
+            self.geometry_status_label.setText("ÉCHEC DE LA SAUVEGARDE")
+            self.geometry_status_label.setToolTip(str(exc))
+        else:
+            self.geometry_status_label.setToolTip(str(saved_path))
 
     def _update_camera_projection(
         self, vertical_fov: float, principal_x: float, principal_y: float
@@ -339,11 +476,13 @@ class MainWindow(QMainWindow):
 
     def _remember_frame(self, frame: object) -> None:
         self.current_frame = frame
+        self._update_geometry_recording_controls()
 
     def _camera_started(self, message: str) -> None:
         self.status_label.setText(message)
         self.camera_button.setText("Désactiver la caméra")
         self.camera_button.setEnabled(True)
+        self._update_geometry_recording_controls()
 
     def _camera_failed(self, message: str) -> None:
         self.status_label.setText("CAMÉRA INDISPONIBLE")
@@ -351,6 +490,7 @@ class MainWindow(QMainWindow):
         self.camera_stack.setCurrentWidget(self.camera_view)
         self.capture_button.setEnabled(False)
         self.camera_button.setText("Réessayer")
+        self._update_geometry_recording_controls()
 
     def _show_fps(self, fps: float) -> None:
         self.fps_label.setText(f"{fps:.0f} FPS")
@@ -393,11 +533,13 @@ class MainWindow(QMainWindow):
             self.status_label.setText("CAMÉRA EN PAUSE")
             self.vision_label.setText("SUIVI EN PAUSE")
             self.pose_label.setText("POSE EN PAUSE")
+            self._update_geometry_recording_controls()
         else:
             self.camera_view.setText("Démarrage de la caméra…")
             self.status_label.setText("DÉMARRAGE DE LA CAMÉRA")
             self.vision_label.setText("INITIALISATION DU SUIVI FACIAL")
             self.pose_label.setText("YAW —° · PITCH —° · ROLL —°")
+            self._update_geometry_recording_controls()
             self.camera.start()
 
     def _capture_photo(self) -> None:
@@ -422,4 +564,5 @@ class MainWindow(QMainWindow):
         else:
             self.camera.set_geometry_stream_enabled(False)
             self._geometry_recording_requested = False
+            self._geometry_requested_session_id = None
         event.accept()

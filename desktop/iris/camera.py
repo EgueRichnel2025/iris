@@ -99,6 +99,11 @@ class CameraThread(QThread):
     def set_accessory(self, accessory: str) -> None:
         self._accessory = accessory
 
+    @property
+    def capture_metadata_ready(self) -> bool:
+        """Whether the first processed camera frame supplied capture metadata."""
+        return bool(self._capture_metadata)
+
     def set_geometry_stream_enabled(self, enabled: bool) -> None:
         """Enable detailed per-frame geometry packets only during a session."""
         with self._geometry_stream_lock:
