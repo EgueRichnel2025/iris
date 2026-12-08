@@ -35,6 +35,7 @@ L'application de référence est la version native Python située dans `desktop/
   - [x] Récupérer la référence après `GlassesQuickView.set_face_binding`, sans lancer une seconde chaîne géométrique concurrente.
   - [x] Ajouter `GeometrySessionCapture` : thread d'ingestion, file bornée (256 par défaut), copies de snapshots et comptage/identification des frames abandonnées dans le manifeste ; compression NPZ atomique à l'arrêt.
   - [x] Refuser le statut de parité si une frame d'entrée a été abandonnée, même si les frames restantes correspondent dans la tolérance.
+- [x] Comparer la présence/absence d'une pose live et d'une pose rejouée sur chaque frame, y compris lorsque la référence live est absente.
   - [x] Ajouter les méthodes explicites `MainWindow.start_geometry_recording()` / `stop_geometry_recording()` ; aucun enregistrement automatique ni bouton de capture ajouté.
 - [ ] Valider la parité 1e-9 sur une vraie session enregistrée ; les tests actuels utilisent des entrées synthétiques.
 - [ ] Ajouter le rejeu vidéo sans perte (FFV1/BGR) et mesurer le déterminisme MediaPipe.
@@ -626,3 +627,17 @@ Limites : l'enregistreur est actuellement une API de stockage, pas encore branch
 Fichiers modifiés : `desktop/iris/camera.py`, `desktop/iris/main_window.py`, `desktop/iris/qt_quick_glasses.py`, ajout `desktop/iris/vision/geometry_capture.py`, tests `test_camera_vision.py`, `test_qt_quick_glasses.py`, ajout `test_geometry_capture.py` et `test_geometry_frame_routing.py`.
 
 Limites : aucune session biométrique réelle n'a été lancée ni sauvegardée ; les tests caméra utilisent `FakeCapture` et des landmarks synthétiques. Le stockage reste géométrique, sans vidéo FFV1/BGR. Le frame réellement affiché par Qt n'est pas encore associé à `frame_id` ; la synchronisation vidéo/pose doit être ajoutée plus tard. La file bornée limite le travail en attente mais le recorder accumule les frames en mémoire jusqu'à l'arrêt : les premières sessions réelles devront rester courtes et contrôlées. Le test `1e-9` sur une session webcam réelle reste à faire. Toute session où `dropped_frames > 0` est automatiquement déclarée non concluante par `compare_geometry_session`, car une observation manquante rompt l'historique temporel.
+
+
+### 2026-12-08 — Durcissement du comparateur de sessions géométriques
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Relecture de `compare_geometry_session`. | Défaut identifié : les frames sans référence live étaient ignorées avant de vérifier si le rejeu produisait malgré tout une pose. Une pose présente d'un seul côté pouvait donc passer inaperçue. |
+| 2 | Correction du comparateur. | La présence de pose est désormais comparée pour chaque frame (`reference_valid` côté live contre `output is not None` côté rejeu). Toute asymétrie ajoute le `frame_id` aux mismatches. Les valeurs numériques sont comparées seulement lorsque les deux côtés ont une pose. |
+| 3 | Clarification de `frames_compared`. | Le compteur représente maintenant toutes les frames dont la présence a été vérifiée, et non uniquement les frames ayant une référence live. `reference_frames` conserve le nombre de références live valides. |
+| 4 | Tests de régression. | Ajout de deux scénarios forcés : pose uniquement côté rejeu et pose uniquement côté live. Le test nominal conserve la parité numérique à `1e-9`. |
+| 5 | Validation ciblée. | `tests/test_geometry_session.py` : **7 passed**. |
+| 6 | Validation complète. | **184 passed** ; `compileall -q iris tests` réussi ; `git diff --check` réussi. |
+
+Fichiers modifiés : `desktop/iris/vision/geometry_session.py`, `desktop/tests/test_geometry_session.py`, `BACKLOG.md`, `docs/development/DEVELOPMENT_LOG.md`. Aucune capture webcam n'a été lancée et aucun fichier biométrique n'a été créé. Aucun seuil géométrique, modèle, axe, projection ou asset 3D n'a été modifié.

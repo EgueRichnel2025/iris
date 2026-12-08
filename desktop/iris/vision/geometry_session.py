@@ -418,7 +418,7 @@ def load_geometry_session(session_dir: str | Path) -> GeometrySession:
 
 @dataclass(frozen=True, slots=True)
 class GeometrySessionComparison:
-    """Numerical comparison of replayed values against recorded live outputs."""
+    """Compare per-frame pose presence and numerical values against live outputs."""
 
     frames_compared: int
     reference_frames: int
@@ -460,16 +460,20 @@ def compare_geometry_session(
     if tolerance < 0:
         raise ValueError("tolerance must be non-negative")
     outputs = replay_geometry_session(session)
-    compared = 0
     mismatches: list[int] = []
     max_error = 0.0
     for index, output in enumerate(outputs):
-        if not session.reference_valid[index]:
-            continue
-        compared += 1
-        if output is None:
+        reference_valid = bool(session.reference_valid[index])
+        replay_valid = output is not None
+
+        # Presence is part of the live/replay contract: both paths must either
+        # produce a pose for this frame or produce no pose for this frame.
+        if reference_valid != replay_valid:
             mismatches.append(int(session.frame_ids[index]))
             continue
+        if not reference_valid:
+            continue
+
         actual = _reference_vector(output)
         expected = session.reference_values[index]
         error = float(np.max(np.abs(actual - expected)))
@@ -484,7 +488,7 @@ def compare_geometry_session(
     )
     dropped_input_frames = int(recording_metadata.get("dropped_frames", 0))
     return GeometrySessionComparison(
-        frames_compared=compared,
+        frames_compared=len(outputs),
         reference_frames=int(np.count_nonzero(session.reference_valid)),
         mismatched_frames=tuple(mismatches),
         max_absolute_error=max_error,

@@ -1420,3 +1420,34 @@ Brancher le format de session versionné sur le flux caméra, récupérer des en
 - Pas encore de vidéo sans perte, hash des frames vidéo, ou association du frame effectivement affiché par Qt au `frame_id`.
 - Le prochain test de validation doit être une courte session explicitement démarrée puis arrêtée par l'appelant, vérification du manifeste, `compare_geometry_session(..., tolerance=1e-9)`, et suppression locale après validation.
 - Aucun seuil de `head_binding.py`, axe, projection, asset GLB ou transformation des lunettes n'a été modifié.
+
+
+## Session 2026-12-08 — Contrôle de présence symétrique du comparateur de rejeu
+
+### Objectif
+Éliminer un angle mort dans la comparaison entre les poses réellement produites pendant le chemin live et celles reconstruites depuis les observations brutes d'une session.
+
+### Défaut observé
+`compare_geometry_session()` sautait immédiatement toute frame dont `reference_valid` était faux. Cette branche ne vérifiait donc jamais si `replay_geometry_session()` produisait une pose pour cette même frame. Une sortie présente uniquement côté rejeu pouvait être ignorée. Le contrôle devait être symétrique : le live et le rejeu doivent tous deux produire une pose, ou tous deux n'en produire aucune.
+
+### Correction
+- Pour chaque frame, comparaison de `bool(reference_valid[index])` avec `output is not None`.
+- Toute différence de présence ajoute le `frame_id` à `mismatched_frames`, dans les deux sens.
+- La comparaison des 19 valeurs float64 n'est exécutée que si les deux chemins disposent d'une pose.
+- `frames_compared` indique désormais le nombre total de frames passées au contrôle de présence ; `reference_frames` continue d'indiquer le nombre de références live valides.
+- Les frames absentes des deux côtés restent valides et n'ajoutent pas d'erreur numérique. La règle existante sur les frames abandonnées (`dropped_input_frames > 0`) reste inchangée et continue d'empêcher un verdict positif.
+
+### Tests et validation
+- Test nominal du rejeu indépendant : tolérance `1e-9`, succès conservé.
+- Régression A : forcer une référence live absente alors que le rejeu produit une pose ; le `frame_id` doit être signalé.
+- Régression B : forcer une référence live présente alors que le rejeu ne produit aucune pose ; le `frame_id` doit également être signalé.
+- Tests ciblés `tests/test_geometry_session.py` : **7 passed**.
+- Suite complète desktop : **184 passed**.
+- `desktop/.venv/bin/python -m compileall -q iris tests` : réussi.
+- `git diff --check` : réussi.
+
+### Limites et suite
+- Les tests sont synthétiques et vérifient la logique de comparaison ; ils ne remplacent pas encore le test sur une session webcam réelle.
+- Aucune capture n'a été démarrée, aucun fichier biométrique n'a été écrit et l'interface caméra n'a pas été sollicitée.
+- Étape suivante inchangée : exposer une activation/arrêt clairement contrôlable pour une courte session réelle, puis inspecter le manifeste, le nombre de frames abandonnées et la parité à `1e-9`. La mémoire du recorder impose de garder cette première session courte.
+- Aucun seuil de `head_binding.py`, axe, projection, GLB, pivot ou transformation du modèle de lunettes n'a été modifié.

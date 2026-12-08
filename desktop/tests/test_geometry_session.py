@@ -8,7 +8,10 @@ from iris.vision.camera_calibration import CameraProjection
 from iris.vision.geometry_replay import GeometryReplayOutput
 from iris.vision.geometry_session import (
     GeometrySessionRecorder,
+    _reference_vector,
+    compare_geometry_session,
     load_geometry_session,
+    replay_geometry_session,
 )
 
 
@@ -153,7 +156,6 @@ def test_session_requires_monotonic_frame_ids_and_timestamps():
 
 def test_saved_session_replays_against_independent_live_path_at_one_e_minus_nine(tmp_path):
     from test_geometry_replay import _live_reference, _observations
-    from iris.vision.geometry_session import compare_geometry_session
 
     frames = _observations()
     live_values = _live_reference(frames)
@@ -193,11 +195,58 @@ def test_saved_session_replays_against_independent_live_path_at_one_e_minus_nine
 
     session = load_geometry_session(recorder.save(tmp_path))
     comparison = compare_geometry_session(session, tolerance=1e-9)
-    assert comparison.frames_compared > 0
+    assert comparison.frames_compared == session.frame_count
+    assert comparison.reference_frames == int(np.count_nonzero(session.reference_valid))
     assert comparison.passed
     assert comparison.mismatched_frames == ()
     assert comparison.max_absolute_error <= 1e-9
     assert comparison.dropped_input_frames == 0
+
+    # A replay pose without a live reference is a mismatch, not an unchecked frame.
+    outputs = replay_geometry_session(session)
+    replay_pose_index = next(i for i, output in enumerate(outputs) if output is not None)
+    missing_live_mask = session.reference_valid.copy()
+    missing_live_values = session.reference_values.copy()
+    missing_live_mask[replay_pose_index] = False
+    missing_live_values[replay_pose_index] = np.nan
+    missing_live_session = replace(
+        session,
+        reference_valid=missing_live_mask,
+        reference_values=missing_live_values,
+    )
+    missing_live_comparison = compare_geometry_session(
+        missing_live_session, tolerance=1e-9
+    )
+    assert missing_live_comparison.frames_compared == session.frame_count
+    assert missing_live_comparison.mismatched_frames == (
+        int(session.frame_ids[replay_pose_index]),
+    )
+    assert not missing_live_comparison.passed
+
+    # Conversely, a live pose where replay has none must also be reported.
+    no_replay_pose_index = next(i for i, output in enumerate(outputs) if output is None)
+    missing_replay_mask = session.reference_valid.copy()
+    missing_replay_values = session.reference_values.copy()
+    missing_replay_mask[no_replay_pose_index] = True
+    missing_replay_values[no_replay_pose_index] = _reference_vector(
+        _sample_reference(
+            int(session.frame_ids[no_replay_pose_index]),
+            int(session.timestamp_ms[no_replay_pose_index]),
+        )
+    )
+    missing_replay_session = replace(
+        session,
+        reference_valid=missing_replay_mask,
+        reference_values=missing_replay_values,
+    )
+    missing_replay_comparison = compare_geometry_session(
+        missing_replay_session, tolerance=1e-9
+    )
+    assert missing_replay_comparison.frames_compared == session.frame_count
+    assert missing_replay_comparison.mismatched_frames == (
+        int(session.frame_ids[no_replay_pose_index]),
+    )
+    assert not missing_replay_comparison.passed
 
     incomplete_metadata = dict(session.metadata)
     incomplete_metadata["capture"] = {"recording": {"dropped_frames": 2}}
