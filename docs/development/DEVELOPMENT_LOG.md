@@ -1757,3 +1757,12 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - `uv lock --directory desktop --check` : réussi, 34 paquets résolus et lock cohérent.
 - Pendant `uv sync --directory desktop --extra dev --python 3.13 --locked`, la construction editable de `iris-desktop` a réussi localement (`Built iris-desktop`).
 - Suite complète, compilation et vérification finale du diff : à compléter après la synchronisation de l'environnement Python 3.13.
+
+### Second blocage CI révélé après correction du packaging
+- Run `48300644543` sur `da69f2c` : `Install desktop dependencies` réussit ; la collecte pytest s'arrête ensuite avec 8 erreurs d'import identiques.
+- Cause : `PySide6.QtGui` ne peut pas charger `libEGL.so.1` sur le runner Ubuntu utilisé par `ubuntu-latest`.
+
+### Ajustement du runner
+- Installation explicite de `libegl1`, `libgl1` et `libopengl0` avant les dépendances Python.
+- Définition globale de `QT_QPA_PLATFORM=offscreen` pour le job de tests Qt sans écran.
+- Nouvelle exécution CI nécessaire pour confirmer la collecte et l'exécution de toute la suite.

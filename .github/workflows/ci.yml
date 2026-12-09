@@ -13,9 +13,16 @@ jobs:
   test:
     name: Desktop engine tests
     runs-on: ubuntu-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libopengl0
 
       - name: Install uv
         uses: astral-sh/setup-uv@v6
