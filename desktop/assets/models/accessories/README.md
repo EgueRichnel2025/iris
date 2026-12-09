@@ -1,16 +1,26 @@
-# IRIS 3D accessories
+# Accessory models
 
-## Rectangular acetate glasses
+## baseball-cap-black.glb
 
-- File: `rectangular-acetate-glasses.glb`
-- Source: Innerscene 3D Parts Library
-- Source page: https://www.innerscene.com/tools/library/3d-parts/rectangular-acetate-glasses-a635b3cb
-- Download endpoint: https://www.innerscene.com/api/library/rectangular-acetate-glasses-a635b3cb/download
-- License: CC0 1.0 Universal (public domain dedication, as stated in the GLB asset metadata and source page).
-- Author/copyright metadata: Innerscene Corp.
-- SHA-256: d31285108a295bbbe381cdaff60d0b9aa318c4d052f6a7fd6e06ad8ec102d16a
+- **Source:** [Mint — Black Baseball Cap](https://mint.gg/fr/modeles-3d-gratuits/casquette-de-baseball-noire)
+- **Download:** single binary glTF 2.0 (.glb)
+- **License:** CC0 1.0 Universal (public domain dedication, commercial use and modification permitted without attribution)
+- **File size:** 1,178,996 bytes
+- **SHA-256:** 963bb7b65c0c3beed792b1b0084e90316a788f01ae11a09b87082d50d6594f23
+- **Geometry:** 12,696 position vertices; 19,438 triangles; one node; one mesh; one material
+- **Textures:** three JPEG images embedded in the GLB
+- **Rigging / animation:** none (static mesh; no skins or animation clips)
 
-The model is stored as an original GLB asset. It is not yet rendered by the desktop
-camera pipeline. A 3D renderer must align the model's local coordinate system and
-scale with MediaPipe's facial transformation matrix before it replaces the
-current 2D glasses effect.
+### Coordinate inspection
+
+The source asset reports its bounding box in glTF coordinates with Y up:
+
+- X: -0.6090 to +0.6092
+- Y: -0.5295 to +0.5332
+- Z: -0.9526 to +0.9503
+
+The mesh geometry and section distribution indicate that the curved visor extends along local **+Z**. This is the model's front direction; local **Y** is vertical and **X** spans the cap width.
+
+The published bounds are the extent of the delivered model, not a measured real-world headwear size. Do not use them as physical dimensions directly. The cap must be uniformly scaled and positioned against a tracked head before release.
+
+The GLB was loaded successfully through IRIS's Qt Quick 3D RuntimeLoader. No application tracking or cap-placement code has been changed in this asset-intake step.

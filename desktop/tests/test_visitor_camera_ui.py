@@ -60,6 +60,9 @@ class FakeGlassesView(QWidget):
     def __init__(self):
         super().__init__()
         self.enabled_values = []
+        self.cap_enabled_values = []
+        self.last_frame = None
+        self.last_binding = None
         self.framebuffer = QImage(128, 96, QImage.Format.Format_RGBA8888)
         self.framebuffer.fill(0xFF223344)
 
@@ -69,13 +72,20 @@ class FakeGlassesView(QWidget):
     def set_glasses_enabled(self, enabled):
         self.enabled_values.append(bool(enabled))
 
-    def set_face_binding(self, *_args, **_kwargs):
+    def set_cap_enabled(self, enabled):
+        self.cap_enabled_values.append(bool(enabled))
+
+    def set_video_frame(self, frame):
+        self.last_frame = frame
+
+    def set_camera_projection(self, *_args):
+        return None
+
+    def set_face_binding(self, *args, **_kwargs):
+        self.last_binding = args
         return None
 
     def set_face_transform(self, _matrix):
-        return None
-
-    def set_video_frame(self, _frame):
         return None
 
 
@@ -91,6 +101,7 @@ def window_factory(monkeypatch):
 
     monkeypatch.setattr(main_window_module, "CameraThread", make_camera)
     monkeypatch.setattr(main_window_module, "GlassesQuickView", FakeGlassesView)
+    monkeypatch.setattr(main_window_module, "CapQuickView", FakeGlassesView)
     monkeypatch.setattr(QTimer, "singleShot", lambda *_args: None)
 
     def create():
@@ -179,9 +190,47 @@ def test_filter_carousel_uses_compact_uniform_tiles(window_factory):
     window.show()
     QApplication.processEvents()
 
-    assert len(window._filter_buttons) == 7
+    assert len(window._filter_buttons) == 8
     assert all(button.width() <= 70 for button in window._filter_buttons)
     assert all(button.height() <= 60 for button in window._filter_buttons)
     assert [button.text() for button in window._filter_buttons] == [
-        "Lunettes", "Golden", "Cool", "Noir", "Vivid", "Soft focus", "Naturel"
+        "Lunettes", "Casquette", "Golden", "Cool", "Noir", "Vivid", "Soft focus", "Naturel"
     ]
+
+
+def test_cap_filter_uses_its_own_3d_view_and_processed_capture(window_factory):
+    window, camera = window_factory()
+
+    window._select_filter("cap")
+
+    assert window.cap_view is not None
+    assert window.camera_stack.currentWidget() is window.cap_view
+    assert window.cap_view.cap_enabled_values[-1] is True
+    assert camera.effects[-1] == "original"
+    assert camera.accessories[-1] == "none"
+
+    frame = np.zeros((12, 16, 3), dtype=np.uint8)
+    window._show_video_frame(frame)
+    assert window.cap_view.last_frame is frame
+
+    landmarks = np.zeros((478, 3), dtype=np.float64)
+    matrix = np.eye(4, dtype=np.float64)
+    projection = object()
+    window._update_glasses_binding((landmarks, matrix, projection))
+    assert window.cap_view.last_binding == (landmarks, matrix, projection)
+
+    captured = window._capture_frame_bgr()
+    assert captured is not None
+    assert captured.shape == (96, 128, 3)
+    np.testing.assert_array_equal(captured[0, 0], (0x22, 0x33, 0x44))
+
+
+def test_leaving_cap_filter_hides_its_3d_overlay(window_factory):
+    window, _camera = window_factory()
+    window._select_filter("cap")
+    cap_view = window.cap_view
+
+    window._select_filter("cool")
+
+    assert cap_view.cap_enabled_values[-1] is False
+    assert window.camera_stack.currentWidget() is window.camera_view

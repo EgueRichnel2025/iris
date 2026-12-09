@@ -1647,3 +1647,58 @@ La première version de la nouvelle interface restait trop chargée ; les cartes
 - Tests ciblés d'interface : 5 passed.
 - Suite complète desktop : 203 passed.
 - `compileall` et `git diff --check` : réussis.
+
+
+## Session 2026-12-09 — Import du modèle 3D IRIS Cap
+
+### Source retenue
+- Mint, « Casquette de baseball noire » : modèle noir uni à six panneaux, visière incurvée, sans logo.
+- Licence CC0 1.0 Universal ; usage et modification autorisés, y compris commercial, sans attribution obligatoire.
+- Source et provenance consignées dans desktop/assets/models/accessories/README.md.
+
+### Asset récupéré
+- Chemin : desktop/assets/models/accessories/baseball-cap-black.glb.
+- Taille : 1 178 996 octets.
+- SHA-256 : 963bb7b65c0c3beed792b1b0084e90316a788f01ae11a09b87082d50d6594f23.
+- GLB 2.0 valide ; chunk JSON et buffer binaire présents.
+- 12 696 sommets de position, 19 438 triangles, 1 nœud, 1 maillage, 1 matériau, 3 textures JPEG intégrées.
+- Aucun skin, squelette ou clip d'animation : modèle statique.
+
+### Inspection géométrique
+- Boîte englobante glTF (Y vers le haut) : X [-0,6090 ; +0,6092], Y [-0,5295 ; +0,5332], Z [-0,9526 ; +0,9503].
+- L'analyse des sections du maillage indique que la visière pointe vers l'axe local +Z ; X correspond à la largeur et Y à la verticale.
+- Les mesures de boîte englobante du fichier ne sont pas des dimensions physiques de casquette ; l'échelle devra être ajustée sur la tête suivie.
+
+### Validation du chargement
+- Modèle chargé par le RuntimeLoader de Qt Quick 3D d'IRIS : RuntimeLoader.Success, message Success!.
+- Un aperçu Qt a été rendu avec le modèle séparé du visage ; échelle et alignement AR non validés à ce stade.
+- Aucun changement dans la logique de tracking ou dans l'interface visiteur pendant cette étape.
+
+
+## Session 2026-12-09 — IRIS Cap : premier branchement du modèle et du suivi
+
+### Intégration
+- Création de `CapBindingConfig` / `estimate_cap_binding_pose` pour placer la casquette depuis le centre du contour supérieur du visage et la pose tête de MediaPipe.
+- Création de `CapQuickView` et de sa scène QML dédiée ; le GLB est chargé par Qt Quick 3D séparément du rendu des lunettes.
+- Ajout de « Casquette » dans le carrousel compact, sans panneau de réglages.
+- Routage des frames caméra, des projections et du binding facial vers la vue active.
+- Capture photo/vidéo via le framebuffer de la vue casquette, comme pour les lunettes.
+
+### Fit initial
+- Axe Y vertical, axe X largeur, visière orientée vers +Z.
+- Échelle calculée depuis la largeur faciale observée et la largeur du modèle GLB.
+- Ratios initiaux documentés dans `CapBindingConfig` : largeur cible 1,25× la largeur faciale, translation verticale +0,82× et recul -0,72× la largeur faciale.
+- Ces ratios sont un point de départ de calibration, pas une validation anthropométrique. L'ajustement doit être contrôlé en direct de face et de profil.
+
+### Validation technique
+- Tests unitaires du calcul de pose : 7 passed.
+- Tests ciblés interface, routage de la vue et captures : 7 passed supplémentaires ; total ciblé 14 passed.
+- Suite complète desktop : 212 passed.
+- `compileall` et `git diff --check` : réussis.
+- Qt Quick 3D, en environnement Wayland réel : `QQuickWidget Status.Ready`, `RuntimeLoader.Success`, pose synthétique active et framebuffer capturable.
+- Fenêtre réelle MainWindow avec caméra : vue casquette créée et GLB chargé avec succès ; pendant la courte vérification, MediaPipe n'a pas retourné de visage (`HAS_FACE=False`). L'ajustement sur le visage de l'utilisateur n'est donc pas encore vérifié.
+- Aucune session géométrique, photo ou vidéo utilisateur n'a été démarrée ou enregistrée pendant les vérifications.
+
+### Limite actuelle / prochaine étape
+- Valider le placement de la casquette avec un visage réellement détecté : vue frontale, rotation gauche/droite et profil.
+- Ajuster `root_lift_ratio`, `root_rearward_ratio` et `target_width_ratio` sur les observations, puis figer les tests de tracking.

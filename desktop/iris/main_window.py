@@ -32,6 +32,11 @@ try:
 except ImportError:
     GlassesQuickView = None
 
+try:
+    from iris.qt_quick_cap import CapQuickView
+except ImportError:
+    CapQuickView = None
+
 
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
@@ -42,6 +47,7 @@ class MainWindow(QMainWindow):
         self.current_frame = None
         self.camera = CameraThread()
         self.glasses_view = None
+        self.cap_view = None
         self._geometry_recording_requested = False
         self._geometry_requested_session_id: str | None = None
         self._geometry_capture: GeometrySessionCapture | None = None
@@ -62,6 +68,7 @@ class MainWindow(QMainWindow):
         self._filter_buttons: list[QToolButton] = []
         self._filter_catalog = (
             ("glasses", "Lunettes", "Monture rectangulaire", "original", "glasses", "✦"),
+            ("cap", "Casquette", "Baseball cap", "original", "none", "⌃"),
             ("warm", "Golden", "Lueur chaude", "warm", "none", "☼"),
             ("cool", "Cool", "Teinte froide", "cool", "none", "❄"),
             ("noir", "Noir", "Monochrome", "noir", "none", "◐"),
@@ -371,17 +378,41 @@ class MainWindow(QMainWindow):
         self._update_geometry_recording_controls()
 
     def _select_filter(self, filter_id: str) -> None:
-        """Apply one visitor-facing look (image effect or AR glasses)."""
+        """Apply one visitor-facing look (camera effect or 3D accessory)."""
         selected = next((item for item in self._filter_catalog if item[0] == filter_id), None)
         if selected is None:
             return
         _key, label, _subtitle, effect, accessory, _icon = selected
         self.camera.set_effect(effect)
         self.camera.set_accessory(accessory)
-        use_glasses = accessory == "glasses" and self.glasses_view is not None
-        if self.glasses_view is not None:
-            self.glasses_view.set_glasses_enabled(use_glasses)
-        self.camera_stack.setCurrentWidget(self.glasses_view if use_glasses else self.camera_view)
+
+        active_view = self.camera_view
+        if filter_id == "glasses" and self.glasses_view is not None:
+            self.glasses_view.set_glasses_enabled(True)
+            active_view = self.glasses_view
+        elif filter_id == "cap" and CapQuickView is not None:
+            if self.cap_view is None:
+                try:
+                    self.cap_view = CapQuickView()
+                    self.cap_view.setMinimumSize(620, 430)
+                    self.cap_view.setSizePolicy(
+                        QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+                    )
+                    self.camera_stack.addWidget(self.cap_view)
+                except (RuntimeError, FileNotFoundError) as exc:
+                    self.cap_view = None
+                    self.status_label.setToolTip(f"Casquette indisponible : {exc}")
+            if self.cap_view is not None:
+                self.cap_view.set_cap_enabled(True)
+                active_view = self.cap_view
+        elif filter_id == "cap":
+            self.status_label.setToolTip("Le moteur Qt Quick 3D de la casquette est indisponible.")
+
+        if self.glasses_view is not None and active_view is not self.glasses_view:
+            self.glasses_view.set_glasses_enabled(False)
+        if self.cap_view is not None and active_view is not self.cap_view:
+            self.cap_view.set_cap_enabled(False)
+        self.camera_stack.setCurrentWidget(active_view)
         self.preview_status_label.setText(label.upper())
         self._active_filter_id = filter_id
         for button, item in zip(self._filter_buttons, self._filter_catalog):
@@ -392,17 +423,24 @@ class MainWindow(QMainWindow):
             button.style().polish(button)
 
     def _show_video_frame(self, frame: object) -> None:
-        if self.glasses_view is not None and self.camera_stack.currentWidget() is self.glasses_view:
-            self.glasses_view.set_video_frame(frame)
+        active_view = self.camera_stack.currentWidget()
+        if active_view is self.glasses_view or active_view is self.cap_view:
+            active_view.set_video_frame(frame)
 
     def _update_glasses_binding(self, binding: object) -> None:
-        """Route the legacy live binding while detailed session capture is off."""
-        if self.glasses_view is None:
-            return
-        if binding is None:
-            self.glasses_view.set_face_binding(None)
-        else:
-            self.glasses_view.set_face_binding(*binding)
+        """Route the live face binding to the selected 3D accessory view."""
+        stack = getattr(self, "camera_stack", None)
+        active_view = stack.currentWidget() if stack is not None else self.glasses_view
+        if active_view is self.glasses_view and self.glasses_view is not None:
+            if binding is None:
+                self.glasses_view.set_face_binding(None)
+            else:
+                self.glasses_view.set_face_binding(*binding)
+        elif active_view is getattr(self, "cap_view", None) and self.cap_view is not None:
+            if binding is None:
+                self.cap_view.set_face_binding(None)
+            else:
+                self.cap_view.set_face_binding(*binding)
 
     def _update_glasses_pose(self, matrix: object) -> None:
         if self.glasses_view is not None:
@@ -562,8 +600,13 @@ class MainWindow(QMainWindow):
     def _update_camera_projection(
         self, vertical_fov: float, principal_x: float, principal_y: float
     ) -> None:
-        if self.glasses_view is not None:
+        active_view = self.camera_stack.currentWidget()
+        if active_view is self.glasses_view and self.glasses_view is not None:
             self.glasses_view.set_camera_projection(
+                vertical_fov, principal_x, principal_y
+            )
+        elif active_view is self.cap_view and self.cap_view is not None:
+            self.cap_view.set_camera_projection(
                 vertical_fov, principal_x, principal_y
             )
 
@@ -615,8 +658,9 @@ class MainWindow(QMainWindow):
 
     def _capture_frame_bgr(self) -> np.ndarray | None:
         """Capture the actual preview, including the Qt Quick 3D glasses."""
-        if self.glasses_view is not None and self.camera_stack.currentWidget() is self.glasses_view:
-            grab = getattr(self.glasses_view, "grabFramebuffer", None)
+        active_view = self.camera_stack.currentWidget()
+        if active_view is self.glasses_view or active_view is self.cap_view:
+            grab = getattr(active_view, "grabFramebuffer", None)
             if not callable(grab):
                 return None
             image = grab()
@@ -834,6 +878,8 @@ class MainWindow(QMainWindow):
             self.camera_stack.setCurrentWidget(self.camera_view)
             if self.glasses_view is not None:
                 self.glasses_view.set_face_transform(None)
+            if self.cap_view is not None:
+                self.cap_view.set_face_binding(None)
             self.status_label.setText("CAMÉRA EN PAUSE")
             self.vision_label.setText("APPUIE SUR REPRENDRE POUR CONTINUER")
             self._update_geometry_recording_controls()
