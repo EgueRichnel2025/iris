@@ -1766,3 +1766,14 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Installation explicite de `libegl1`, `libgl1` et `libopengl0` avant les dépendances Python.
 - Définition globale de `QT_QPA_PLATFORM=offscreen` pour le job de tests Qt sans écran.
 - Nouvelle exécution CI nécessaire pour confirmer la collecte et l'exécution de toute la suite.
+
+### Troisième blocage CI : test unitaire couplé à VTK optionnel
+- Run `48300936681` : l'installation des bibliothèques Qt et des dépendances Python réussit ; pytest collecte 213 tests, dont 212 passent.
+- Le seul échec est `test_apply_face_transform_updates_vtk_actor_without_rendering_uninitialized_widget` : `ModuleNotFoundError: vtkmodules`.
+- VTK n'est pas une dépendance du projet ; le test importait pourtant le runtime VTK pour vérifier uniquement le remplissage d'une matrice 4×4. Le rendu lunettes actif passe par Qt Quick 3D.
+
+### Correction du test
+- Remplacement de la dépendance implicite à VTK par un double de test minimal `vtkMatrix4x4` injecté dans `sys.modules`.
+- Le test continue de vérifier la matrice appliquée à l'acteur et l'absence de rendu lorsque le widget n'est pas initialisé.
+- Test ciblé local : `python3 -m pytest tests/test_face_transform.py -q` → 17 passed.
+- La suite complète reste à confirmer par la prochaine exécution GitHub Actions.

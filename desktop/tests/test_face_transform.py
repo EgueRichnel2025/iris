@@ -70,8 +70,26 @@ def test_glb_unit_conversion_constant_matches_meter_to_centimeter_ratio():
     assert GLB_METERS_TO_MEDIAPIPE_CENTIMETERS == 100.0
 
 
-def test_apply_face_transform_updates_vtk_actor_without_rendering_uninitialized_widget():
-    from types import SimpleNamespace
+def test_apply_face_transform_updates_vtk_actor_without_rendering_uninitialized_widget(monkeypatch):
+    import sys
+    from types import ModuleType, SimpleNamespace
+
+    class FakeVtkMatrix4x4:
+        def __init__(self):
+            self.elements = np.zeros((4, 4), dtype=float)
+
+        def SetElement(self, row, column, value):
+            self.elements[row, column] = value
+
+        def GetElement(self, row, column):
+            return self.elements[row, column]
+
+    vtk_package = ModuleType("vtkmodules")
+    vtk_package.__path__ = []
+    vtk_common_math = ModuleType("vtkmodules.vtkCommonMath")
+    vtk_common_math.vtkMatrix4x4 = FakeVtkMatrix4x4
+    monkeypatch.setitem(sys.modules, "vtkmodules", vtk_package)
+    monkeypatch.setitem(sys.modules, "vtkmodules.vtkCommonMath", vtk_common_math)
 
     from iris.vision.face_transform import apply_face_transform
 
