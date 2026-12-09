@@ -1740,3 +1740,20 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Suite complète desktop : 213 passed.
 - `compileall` et `git diff --check` : réussis.
 - Les proportions sont couvertes par un test explicite. Le rendu final sur le visage réel doit encore être vérifié par l'utilisateur après relance de l'application.
+
+## Session 2026-12-09 — Correction du packaging Python bloquant la CI
+
+### Diagnostic GitHub Actions
+- Run `48260799304` sur `59f61c987818f11a82638c62135ad88e9530c8f4` : échec à `Install desktop dependencies`, avant l'exécution des tests.
+- Run `48297483246` sur le commit courant `b1d6c670825f6098bf3298b65af0d2d8ba18337b` : même échec confirmé dans les logs.
+- Cause : `setuptools` découvrait automatiquement deux répertoires de premier niveau (`iris` et `assets`) dans `desktop/`. `assets` contient les ressources 3D de l'application et ne doit pas être considéré comme un paquet Python.
+
+### Correction appliquée
+- Déclaration explicite de `setuptools.build_meta` comme backend de build.
+- Configuration de la découverte des paquets limitée à `iris` et `iris.*`, avec `namespaces = false`.
+- Le dossier `assets` reste un répertoire de ressources à côté du paquet Python ; il n'est pas inclus dans la découverte des modules.
+
+### Validation
+- `uv lock --directory desktop --check` : réussi, 34 paquets résolus et lock cohérent.
+- Pendant `uv sync --directory desktop --extra dev --python 3.13 --locked`, la construction editable de `iris-desktop` a réussi localement (`Built iris-desktop`).
+- Suite complète, compilation et vérification finale du diff : à compléter après la synchronisation de l'environnement Python 3.13.

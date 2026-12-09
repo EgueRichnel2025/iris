@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "iris-desktop"
 version = "0.1.0"
@@ -20,6 +24,11 @@ ar3d = []  # Installed by scripts/install_qt_quick3d_runtime.sh on Ubuntu/Debian
 
 [project.scripts]
 iris = "iris.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["iris", "iris.*"]
+namespaces = false
 
 [tool.uv]
 package = true
