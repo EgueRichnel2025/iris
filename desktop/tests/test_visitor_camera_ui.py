@@ -171,3 +171,17 @@ def test_video_capture_records_and_reopens_an_mp4_preview(window_factory, tmp_pa
     assert decoded is not None
     assert decoded.shape[:2] == (96, 128)
     assert window._video_writer is None
+
+
+def test_filter_carousel_uses_compact_uniform_tiles(window_factory):
+    window, _camera = window_factory()
+    window.resize(1280, 820)
+    window.show()
+    QApplication.processEvents()
+
+    assert len(window._filter_buttons) == 7
+    assert all(button.width() <= 70 for button in window._filter_buttons)
+    assert all(button.height() <= 60 for button in window._filter_buttons)
+    assert [button.text() for button in window._filter_buttons] == [
+        "Lunettes", "Golden", "Cool", "Noir", "Vivid", "Soft focus", "Naturel"
+    ]

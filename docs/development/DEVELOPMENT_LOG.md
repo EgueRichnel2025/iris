@@ -1628,3 +1628,22 @@ IRIS sert d'abord de démonstrateur local : un visiteur arrive, regarde l'aperç
 - Le bouton « Mes captures » ouvre le dossier local ; il ne construit pas encore une galerie interne avec vignettes.
 - La vidéo est un enregistrement de la prévisualisation rendue, sans audio.
 - Le mode reste une application desktop locale. Une future version web pourra reprendre cette logique d'interface, mais n'est pas créée dans cette session.
+
+
+## Session 2026-12-09 — Allègement du carrousel de filtres
+
+### Retour utilisateur
+La première version de la nouvelle interface restait trop chargée ; les cartes de filtres prenaient trop de place visuelle.
+
+### Ajustements
+- Remplacement des grandes cartes descriptives par une rangée unique de petites vignettes uniformes.
+- Chaque filtre affiche uniquement une icône et un nom court ; les sous-titres ont été retirés de l'interface.
+- Dimensions Qt vérifiées à 66 × 56 px pour chaque bouton dans la fenêtre 1280 × 820.
+- Le bandeau extérieur a été supprimé au profit d'une zone transparente et compacte.
+- Les sept filtres tiennent sur une même rangée à la résolution de référence ; le défilement horizontal reste disponible pour les fenêtres plus étroites.
+
+### Validation
+- Test dédié des dimensions, du nombre et des noms des filtres : réussi.
+- Tests ciblés d'interface : 5 passed.
+- Suite complète desktop : 203 passed.
+- `compileall` et `git diff --check` : réussis.

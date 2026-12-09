@@ -8,8 +8,8 @@ import time
 
 import cv2
 import numpy as np
-from PySide6.QtCore import QCoreApplication, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QImage, QPixmap
+from PySide6.QtCore import QCoreApplication, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QStackedWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -58,9 +59,9 @@ class MainWindow(QMainWindow):
         self._video_timer = QTimer(self)
         self._video_timer.setInterval(40)
         self._video_timer.timeout.connect(self._record_video_frame)
-        self._filter_buttons: list[QPushButton] = []
+        self._filter_buttons: list[QToolButton] = []
         self._filter_catalog = (
-            ("glasses", "Lunettes IRIS", "Monture rectangulaire", "original", "glasses", "✦"),
+            ("glasses", "Lunettes", "Monture rectangulaire", "original", "glasses", "✦"),
             ("warm", "Golden", "Lueur chaude", "warm", "none", "☼"),
             ("cool", "Cool", "Teinte froide", "cool", "none", "❄"),
             ("noir", "Noir", "Monochrome", "noir", "none", "◐"),
@@ -134,13 +135,15 @@ class MainWindow(QMainWindow):
             }
             QPushButton#captureButton:hover { background: #A0F0DB; border-color: #FFFFFF; }
             QPushButton#captureButton[recording="true"] { background: #FF7897; color: #35121D; border-color: #FFE5EB; }
-            QPushButton#filterCard {
-                text-align: left; min-width: 132px; max-width: 132px;
-                min-height: 67px; max-height: 67px; padding: 8px 12px; border-radius: 13px;
-                background: #14232D; border: 1px solid #304651; color: #B8C9CE; font-size: 10px; font-weight: 750;
+            QFrame#filterDock { background: transparent; border: 0; }
+            QToolButton#filterCard {
+                min-width: 64px; max-width: 64px; min-height: 54px; max-height: 54px;
+                padding: 1px; border-radius: 12px; background: transparent;
+                border: 1px solid transparent; color: #94A8AF;
+                font-size: 9px; font-weight: 650;
             }
-            QPushButton#filterCard:hover { background: #1A303A; border-color: #6ABBAA; }
-            QPushButton#filterCard[selected="true"] { background: #1B3939; border: 2px solid #7ADCC6; color: #E0FFF5; }
+            QToolButton#filterCard:hover { background: #14242D; border-color: #304651; color: #E6F5F2; }
+            QToolButton#filterCard:checked { background: #17302F; border: 1px solid #66CDB7; color: #DFFFF6; }
             QScrollArea { border: 0; background: transparent; }
             QScrollBar:horizontal { height: 5px; background: transparent; margin: 2px 8px 0 8px; }
             QScrollBar::handle:horizontal { background: #38535D; border-radius: 2px; min-width: 30px; }
@@ -289,17 +292,20 @@ class MainWindow(QMainWindow):
         body_layout.addLayout(content_row, 1)
 
         filter_dock = QFrame()
-        filter_dock.setObjectName("capturePanel")
+        filter_dock.setObjectName("filterDock")
         filter_dock_layout = QVBoxLayout(filter_dock)
-        filter_dock_layout.setContentsMargins(14, 10, 14, 8)
-        filter_dock_layout.setSpacing(7)
+        filter_dock_layout.setContentsMargins(0, 2, 0, 0)
+        filter_dock_layout.setSpacing(2)
+
         dock_header = QHBoxLayout()
-        dock_title = QLabel("CHOISIS TON FILTRE")
+        dock_header.addStretch(1)
+        dock_title = QLabel("FILTRES")
         dock_title.setObjectName("panelEyebrow")
         dock_header.addWidget(dock_title)
         dock_header.addStretch(1)
-        self.filter_count_label = QLabel(f"{len(self._filter_catalog)} filtres à essayer")
+        self.filter_count_label = QLabel("")
         self.filter_count_label.setObjectName("privacyNote")
+        self.filter_count_label.hide()
         dock_header.addWidget(self.filter_count_label)
         filter_dock_layout.addLayout(dock_header)
 
@@ -307,31 +313,35 @@ class MainWindow(QMainWindow):
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setFixedHeight(88)
-        scroll.viewport().setStyleSheet("background: #111D27; border: 0;")
+        scroll.setFixedHeight(64)
+        scroll.viewport().setStyleSheet("background: transparent; border: 0;")
         cards_host = QWidget()
         cards_layout = QHBoxLayout(cards_host)
-        cards_layout.setContentsMargins(1, 1, 1, 5)
-        cards_layout.setSpacing(9)
-        for filter_id, label, subtitle_text, _effect, _accessory, icon in self._filter_catalog:
-            button = QPushButton(f"{icon}   {label}\n     {subtitle_text}")
+        cards_layout.setContentsMargins(2, 0, 2, 0)
+        cards_layout.setSpacing(7)
+        cards_layout.addStretch(1)
+        for filter_id, label, _subtitle_text, _effect, _accessory, glyph in self._filter_catalog:
+            icon_image = QPixmap(28, 28)
+            icon_image.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(icon_image)
+            painter.setPen(QColor("#A9DED2"))
+            painter.setFont(QFont("DejaVu Sans", 16, QFont.Weight.DemiBold))
+            painter.drawText(icon_image.rect(), Qt.AlignmentFlag.AlignCenter, glyph)
+            painter.end()
+
+            button = QToolButton()
             button.setObjectName("filterCard")
-            button.setStyleSheet("""
-                QPushButton { text-align: left; background-color: #14232D;
-                    border: 1px solid #304651; border-radius: 13px; color: #B8C9CE;
-                    padding: 8px 12px; font-size: 10px; font-weight: 750;
-                    min-width: 132px; max-width: 132px; min-height: 67px; max-height: 67px; }
-                QPushButton:hover { background-color: #1A303A; border-color: #6ABBAA; }
-                QPushButton:checked { background-color: #1B3939; border: 2px solid #7ADCC6; color: #E0FFF5; }
-            """)
-            button.setProperty("selected", filter_id == "glasses")
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            button.setIcon(QIcon(icon_image))
+            button.setIconSize(QSize(22, 22))
+            button.setText(label)
+            button.setFixedSize(64, 54)
             button.setCheckable(True)
             button.setChecked(filter_id == "glasses")
             button.clicked.connect(lambda _checked=False, selected_id=filter_id: self._select_filter(selected_id))
             self._filter_buttons.append(button)
             cards_layout.addWidget(button)
         cards_layout.addStretch(1)
-        cards_host.setMinimumWidth(sum(button.sizeHint().width() for button in self._filter_buttons) + 70)
         scroll.setWidget(cards_host)
         filter_dock_layout.addWidget(scroll)
         body_layout.addWidget(filter_dock)
