@@ -23,4 +23,4 @@ The mesh geometry and section distribution indicate that the curved visor extend
 
 The published bounds are the extent of the delivered model, not a measured real-world headwear size. Do not use them as physical dimensions directly. The cap must be uniformly scaled and positioned against a tracked head before release.
 
-The GLB was loaded successfully through IRIS's Qt Quick 3D RuntimeLoader. No application tracking or cap-placement code has been changed in this asset-intake step.
+The GLB loads successfully through IRIS's Qt Quick 3D RuntimeLoader. The local +Z side is the visor/front; a side-by-side Qt render confirmed that rotating the asset 180 degrees exposes the rear adjustment opening instead. The current binding therefore applies the head rotation with no extra yaw correction.

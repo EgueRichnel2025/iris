@@ -1702,3 +1702,24 @@ La première version de la nouvelle interface restait trop chargée ; les cartes
 ### Limite actuelle / prochaine étape
 - Valider le placement de la casquette avec un visage réellement détecté : vue frontale, rotation gauche/droite et profil.
 - Ajuster `root_lift_ratio`, `root_rearward_ratio` et `target_width_ratio` sur les observations, puis figer les tests de tracking.
+
+
+## Session 2026-12-09 — Ajustement frontal de la casquette
+
+### Comparaison d'orientation
+- Inspection Qt isolée du GLB : orientation locale 0° = visière ; rotation Y 180° = ouverture arrière de réglage.
+- Une première rotation de 180° avait été envisagée depuis la première capture, mais la comparaison directe a montré qu'elle exposait précisément l'arrière de la casquette.
+- Pour départager proprement les deux poses, comparaison effectuée sur une seule image webcam figée après détection du visage ; le suivi ne pouvait donc pas réécrire la rotation entre les rendus.
+- Décision : conserver l'orientation naturelle du GLB (visière sur +Z) et appliquer uniquement la rotation de tête de MediaPipe, sans correction de yaw additionnelle.
+
+### Ajustement de hauteur
+- `root_lift_ratio` augmenté de 0,82 à 1,05 (+0,23 × largeur faciale, soit environ 3 cm pour la mesure courante).
+- `target_width_ratio` maintenu à 1,25 ; `root_rearward_ratio` maintenu à 0,72.
+- Capture webcam frontale après ajustement : visage détecté, GLB chargé, pose valide ; la visière est visible à l'avant et les yeux restent dégagés dans la vue testée.
+- La validation profil et les fortes rotations de tête restent à effectuer avant de déclarer le filtre terminé.
+
+### Validation
+- Tests de binding : 7 passed.
+- Suite complète desktop après correction et simplification : 212 passed.
+- `compileall` et `git diff --check` : réussis.
+- Aucun enregistrement photo ou vidéo utilisateur n'a été déclenché.

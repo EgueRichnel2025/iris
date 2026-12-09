@@ -22,17 +22,21 @@ class CapBindingConfig:
     """Initial placement ratios relative to the observed upper-face width."""
 
     target_width_ratio: float = 1.25
-    root_lift_ratio: float = 0.82
+    root_lift_ratio: float = 1.05
     root_rearward_ratio: float = 0.72
+    model_yaw_correction_degrees: float = 0.0
 
     def __post_init__(self) -> None:
-        values = (
+        ratios = (
             self.target_width_ratio,
             self.root_lift_ratio,
             self.root_rearward_ratio,
         )
-        if not np.isfinite(values).all() or any(value <= 0.0 for value in values):
-            raise ValueError("cap binding ratios must be finite and positive")
+        if (
+            not np.isfinite((*ratios, self.model_yaw_correction_degrees)).all()
+            or any(value <= 0.0 for value in ratios)
+        ):
+            raise ValueError("cap binding ratios must be finite and positive; yaw must be finite")
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,8 +59,9 @@ def estimate_cap_binding_pose(
     """Estimate the cap root from the upper face contour and face transform.
 
     The cap GLB is authored in meters with Y up and its visor along local +Z.
-    The root is lifted and moved rearward from the observed upper-side midpoint
-    so the crown sits above the forehead and the visor projects forward.
+    This is already aligned with the canonical forward direction of the tracked
+    face, so no extra yaw is applied. The root is lifted and moved rearward from
+    the observed upper-side midpoint.
     """
     head = build_head_binding(
         face_landmarks,

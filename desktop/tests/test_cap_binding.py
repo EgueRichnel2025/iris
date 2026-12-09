@@ -29,7 +29,7 @@ def test_cap_root_is_lifted_and_rearward_from_upper_face_center():
     assert pose is not None
     width = pose.face_width_cm
     source_center = (local[127] + local[356]) * 0.5
-    expected_local_root = source_center + np.array((0.0, width * 0.82, -width * 0.72))
+    expected_local_root = source_center + np.array((0.0, width * 1.05, -width * 0.72))
     expected_camera = matrix[:3, :3] @ expected_local_root + matrix[:3, 3]
     np.testing.assert_allclose(pose.position_cm, expected_camera, atol=1e-5)
 
@@ -44,7 +44,8 @@ def test_cap_pose_follows_head_rotation_and_scale(yaw, pitch, roll, scale):
     pose = estimate_cap_binding_pose(landmarks, matrix, camera_projection())
 
     assert pose is not None
-    np.testing.assert_allclose(pose.rotation, matrix[:3, :3] / scale, atol=1e-5)
+    source_rotation = matrix[:3, :3] / scale
+    np.testing.assert_allclose(pose.rotation, source_rotation, atol=1e-5)
     assert pose.scale_scene_units == pytest.approx(
         pose.face_width_cm * scale * 1.25 / CAP_MODEL_WIDTH_M
     )

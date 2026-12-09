@@ -32,7 +32,7 @@ The active native application for real-time camera filters and facial effects.
 - Face detection runs in the camera thread; the UI only displays its status.
 - Live head orientation estimate (yaw, pitch and roll) displayed separately from the camera status.
 - Rectangular acetate glasses rendered through Qt Quick 3D and composited over the live camera feed.
-- Initial IRIS Cap prototype using a black baseball-cap GLB. The model loads through Qt Quick 3D and follows the estimated head pose; the lift/rearward fit ratios still require validation with a real face from frontal and profile views.
+- Initial IRIS Cap prototype using a black baseball-cap GLB. The model loads through Qt Quick 3D and follows the estimated head pose; frontal webcam fit is checked, while profile fit and larger head rotations still need validation.
 
 ## Run from source
 
