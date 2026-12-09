@@ -1,4 +1,4 @@
-"""Qt Quick 3D camera compositor for a complete face-scaled glasses model."""
+"""Qt Quick 3D camera compositor for a face-scaled front-only frame."""
 from __future__ import annotations
 
 import threading
@@ -239,7 +239,7 @@ def compute_smoothed_glasses_pose(landmarks, matrix, projection, smoother):
 
 
 class GlassesQuickView(QQuickWidget):
-    """Display the camera and one complete, eye-spacing-scaled glasses model."""
+    """Display the camera and the eye-spacing-scaled front frame without temples."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -251,10 +251,10 @@ class GlassesQuickView(QQuickWidget):
         assets = desktop_root / "assets" / "models" / "accessories"
         qml_path = desktop_root / "iris" / "ui" / "qml" / "glasses_view.qml"
         model_paths = {
-            "modelSource": assets / "rectangular-acetate-glasses.glb",
+            "modelSource": assets / "rectangular-acetate-glasses-front.glb",
         }
         if not qml_path.is_file() or any(not path.is_file() for path in model_paths.values()):
-            raise FileNotFoundError("IRIS Quick 3D QML or complete glasses asset is missing")
+            raise FileNotFoundError("IRIS Quick 3D QML or front-only glasses asset is missing")
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
         self.setClearColor(Qt.GlobalColor.black)
         self.setSource(QUrl.fromLocalFile(str(qml_path)))

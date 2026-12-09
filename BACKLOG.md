@@ -696,3 +696,13 @@ Limite : l'ancrage mécanique est corrigé par code et testé ; le contact physi
 | 4 | Valider. | 197 tests desktop réussis, compileall et git diff --check réussis. |
 
 Limite ouverte : la position des oreilles n'est pas détectée par le Face Landmarker courant. Le modèle complet constitue une base proportionnelle et générique, mais un ajustement individualisé universel du contact derrière les oreilles demandera ensuite des observations anatomiques ou des contrôles de réglage dédiés.
+
+
+### 2026-12-09 — Retrait des deux branches latérales du rendu
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Charger le GLB front-only. | La vue utilise rectangular-acetate-glasses-front.glb, dont la scène active n'expose que les meshes 0 à 3. |
+| 2 | Retirer les loaders/positions des branches. | Un seul RuntimeLoader reste ; les branches ne sont plus rendues. |
+| 3 | Conserver l'adaptation du visage. | Le tracking, la rotation et l'échelle interpupillaire de la monture avant sont inchangés. |
+| 4 | Ajouter un test d'absence des branches. | Tests ciblés : 36 passed ; suite complète en cours. |

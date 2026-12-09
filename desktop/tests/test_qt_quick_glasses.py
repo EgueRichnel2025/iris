@@ -184,7 +184,7 @@ def test_split_temple_hinge_positions_reject_non_positive_scale():
 
 
 
-def test_quick_view_uses_one_complete_glasses_asset_not_three_loaders():
+def test_quick_view_uses_one_front_only_asset_without_temple_loaders():
     from pathlib import Path
 
     import iris.qt_quick_glasses as quick_glasses
@@ -200,5 +200,5 @@ def test_quick_view_uses_one_complete_glasses_asset_not_three_loaders():
     assert qml.count("RuntimeLoader {") == 1
     assert "leftTempleSource" not in qml
     assert "rightTempleSource" not in qml
-    assert 'rectangular-acetate-glasses.glb' in implementation
-    assert 'rectangular-acetate-glasses-front.glb' not in implementation
+    assert 'rectangular-acetate-glasses-front.glb' in implementation
+    assert 'rectangular-acetate-glasses.glb' not in implementation

@@ -174,3 +174,37 @@ def test_complete_glasses_asset_reaches_front_frame_and_open_temples():
         if "temple" in document["nodes"][index].get("name", "").lower()
     ]
     assert temple_nodes
+
+
+
+def test_front_only_glasses_asset_excludes_both_temples_from_active_scene():
+    from pathlib import Path
+
+    asset = (
+        Path(__file__).resolve().parents[1]
+        / "assets"
+        / "models"
+        / "accessories"
+        / "rectangular-acetate-glasses-front.glb"
+    )
+    document = read_glb_document(asset)
+
+    scene_index = document.get("scene", 0)
+    pending = list(document["scenes"][scene_index]["nodes"])
+    visited = set()
+    reachable_meshes = set()
+    reachable_names = []
+    while pending:
+        node_index = pending.pop()
+        if node_index in visited:
+            continue
+        visited.add(node_index)
+        node = document["nodes"][node_index]
+        if "mesh" in node:
+            reachable_meshes.add(node["mesh"])
+            reachable_names.append(node.get("name", ""))
+        pending.extend(node.get("children", []))
+
+    assert reachable_meshes == {0, 1, 2, 3}
+    assert all("temple" not in name.lower() for name in reachable_names)
+    assert all("hinge" not in name.lower() for name in reachable_names)

@@ -1568,3 +1568,26 @@ La correction doit rester générique : ne pas ajuster des coordonnées spécial
 - Cette solution élimine les erreurs de pose entre trois loaders, mais ne peut pas garantir un ajustement anatomique parfait pour toutes les morphologies. Une adaptation précise des longueurs de branches/du contact des oreilles nécessiterait un détecteur d'oreilles ou des réglages d'ajustement explicites.
 - Aucun offset individuel ou aucune dimension mesurée sur un seul visage n'a été ajouté.
 - Le rendu doit être confirmé après redémarrage IRIS sur la webcam réelle ; aucun enregistrement géométrique n'a été déclenché.
+
+
+## Session 2026-12-09 — Suppression des branches du rendu IRIS
+
+### Demande
+Retirer complètement les deux branches latérales qui passent au-dessus des oreilles, tout en conservant la monture avant.
+
+### Implémentation
+- Le rendu utilise désormais rectangular-acetate-glasses-front.glb au lieu de rectangular-acetate-glasses.glb.
+- Vérification de la scène glTF active : le GLB avant ne rend que les meshes 0 à 3 (acétate avant, cadre métallique avant, plaquettes de nez et verres). Le mesh 4 qui contient les branches/charnières n'est pas référencé par la scène active.
+- Le QML conserve un seul RuntimeLoader. Il n'y a plus de chargeur ni de placement séparé des branches.
+- Le suivi de pose, la position de la face avant et l'échelle calculée à partir de l'écartement interpupillaire restent inchangés.
+- Les fichiers GLB source ne sont pas détruits : la vue utilise simplement l'asset sans branches. Le modèle complet reste disponible pour une évolution ultérieure.
+
+### Validation
+- Nouveau test vérifiant que la scène active du GLB avant contient exactement les meshes {0, 1, 2, 3} et aucun nœud nommé temple/hinge.
+- Test de configuration QuickView : un seul RuntimeLoader, asset front-only sélectionné, aucune source séparée de branche.
+- Tests ciblés : 36 passed.
+- compileall -q iris tests et git diff --check : réussis.
+- Suite complète à exécuter avant redémarrage.
+
+### Limite
+L'affichage ne montre plus les branches : la monture avant et les verres restent visibles. Le contact sur les oreilles n'est donc plus recherché dans cette variante.
