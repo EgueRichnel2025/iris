@@ -1723,3 +1723,20 @@ La première version de la nouvelle interface restait trop chargée ; les cartes
 - Suite complète desktop après correction et simplification : 212 passed.
 - `compileall` et `git diff --check` : réussis.
 - Aucun enregistrement photo ou vidéo utilisateur n'a été déclenché.
+
+## Session 2026-12-09 — Élargissement et assise de IRIS Cap
+
+### Retour utilisateur
+La casquette ne couvrait que la partie supérieure du crâne et semblait simplement posée au-dessus de la tête.
+
+### Ajustement appliqué
+- Largeur cible relative à la largeur faciale : 1,25 → 1,45 (+16 % de largeur/échelle uniforme).
+- Hauteur d'ancrage : 1,05 → 0,82 (abaissement du centre du modèle d'environ 3 cm pour une largeur faciale mesurée autour de 13,25 cm).
+- Recul : conservé à 0,72 ; orientation : inchangée (visière locale +Z).
+- Aucun changement apporté au filtre lunettes, au modèle GLB ou au carrousel.
+
+### Validation
+- Tests ciblés cap binding + interface visiteur : 15 passed.
+- Suite complète desktop : 213 passed.
+- `compileall` et `git diff --check` : réussis.
+- Les proportions sont couvertes par un test explicite. Le rendu final sur le visage réel doit encore être vérifié par l'utilisateur après relance de l'application.

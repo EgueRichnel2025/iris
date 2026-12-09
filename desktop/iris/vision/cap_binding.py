@@ -19,12 +19,11 @@ CAP_MODEL_WIDTH_M = 1.2182261944
 
 @dataclass(frozen=True, slots=True)
 class CapBindingConfig:
-    """Initial placement ratios relative to the observed upper-face width."""
+    """Head coverage and seating ratios relative to observed upper-face width."""
 
-    target_width_ratio: float = 1.25
-    root_lift_ratio: float = 1.05
+    target_width_ratio: float = 1.45
+    root_lift_ratio: float = 0.82
     root_rearward_ratio: float = 0.72
-    model_yaw_correction_degrees: float = 0.0
 
     def __post_init__(self) -> None:
         ratios = (
@@ -32,11 +31,8 @@ class CapBindingConfig:
             self.root_lift_ratio,
             self.root_rearward_ratio,
         )
-        if (
-            not np.isfinite((*ratios, self.model_yaw_correction_degrees)).all()
-            or any(value <= 0.0 for value in ratios)
-        ):
-            raise ValueError("cap binding ratios must be finite and positive; yaw must be finite")
+        if not np.isfinite(ratios).all() or any(value <= 0.0 for value in ratios):
+            raise ValueError("cap binding ratios must be finite and positive")
 
 
 @dataclass(frozen=True, slots=True)
