@@ -1777,3 +1777,9 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Le test continue de vérifier la matrice appliquée à l'acteur et l'absence de rendu lorsque le widget n'est pas initialisé.
 - Test ciblé local : `python3 -m pytest tests/test_face_transform.py -q` → 17 passed.
 - La suite complète reste à confirmer par la prochaine exécution GitHub Actions.
+
+### Validation finale de la CI
+- Run GitHub Actions `48301283567` (run #65), sur `bd7dbb2` : job `Desktop engine tests` terminé avec `success`.
+- Étapes `Install Qt runtime libraries`, `Install desktop dependencies` et `Run tests` : toutes réussies.
+- Pytest : 213 tests collectés, 213 passed en 2.01 s.
+- Aucun test n'a été ignoré ; le test de l'adaptateur de matrice VTK reste couvert par un double unitaire, sans installer VTK dans l'environnement du projet.
