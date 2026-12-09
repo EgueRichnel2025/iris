@@ -1536,3 +1536,35 @@ La capture webcam de profil confirme que les branches restent mal placées autou
 
 ### Limite
 Cette correction supprime le décalage de 2,7 cm au raccord des branches. Le résultat doit encore être observé sur l'interface webcam après redémarrage ; si les branches ne suivent pas encore le contour de l'oreille, leur angle ou leur géométrie pourra ensuite être ajusté à partir d'une nouvelle capture. Aucun enregistrement géométrique n'a été lancé.
+
+
+## Session 2026-12-09 — Rendu de la monture et des branches comme un seul modèle
+
+### Exigence
+La correction doit rester générique : ne pas ajuster des coordonnées spécialement à la morphologie du développeur. La monture et les branches doivent être cohérentes comme un même accessoire, puis être dimensionnées à partir des mesures de chaque visage.
+
+### Diagnostic
+- Le QML utilisait trois RuntimeLoader indépendants : un GLB de face avant et deux GLB de branches.
+- L'asset rectangular-acetate-glasses.glb contient déjà les cinq meshes nécessaires. Dans sa scène glTF active, le nœud racine rend accessibles les meshes 0 à 4 ; le mesh 4 s'appelle "Temples and hinges (open) - Acetate frame, black" et contient les deux branches ouvertes.
+- Le modèle rectangular-acetate-glasses-front.glb n'inclut pas le nœud 4 dans les enfants de la scène. Les trois loaders indépendants reconstruisaient donc manuellement une relation qui existe déjà dans l'asset complet, avec des translations séparées et des risques de divergence de repère.
+
+### Correction
+- GlassesQuickView charge désormais directement rectangular-acetate-glasses.glb.
+- glasses_view.qml n'a plus qu'un RuntimeLoader. Monture avant, charnières et deux branches partagent strictement la même position, la même rotation et la même échelle.
+- Les positions de charnière sont toujours calculées pour la référence géométrique des sessions/replays, mais ne servent plus à déplacer séparément les branches à l'écran.
+- La taille n'est pas fixée à la tête d'une personne : le binding mesure l'écartement interpupillaire à partir des repères oculaires et calcule scale_scene_units = eye_spacing_cm / 0.0710009. Tous les composants du GLB complet héritent de cette même échelle.
+
+### Tests et validation
+- Test de structure GLB : les meshes 0, 1, 2, 3 et 4 sont tous accessibles depuis la scène active ; le nœud des branches est présent.
+- Test de rendu : une seule instance RuntimeLoader est configurée, sans sources séparées pour les branches.
+- Tests d'échelle multi-visages : facteurs d'écartement des yeux 0,82, 1,00 et 1,18. L'échelle du modèle suit la mesure correspondante.
+- Tests ciblés : 35 passed.
+- Suite complète desktop : 197 passed.
+- compileall -q iris tests : réussi.
+- git diff --check : réussi.
+
+### Limites et vérification terrain
+- MediaPipe Face Landmarker ne fournit pas de landmarks anatomiques d'oreilles. Le modèle complet est donc une base générique dimensionnée par l'écartement des yeux, et non une mesure directe de la position de chaque oreille.
+- Cette solution élimine les erreurs de pose entre trois loaders, mais ne peut pas garantir un ajustement anatomique parfait pour toutes les morphologies. Une adaptation précise des longueurs de branches/du contact des oreilles nécessiterait un détecteur d'oreilles ou des réglages d'ajustement explicites.
+- Aucun offset individuel ou aucune dimension mesurée sur un seul visage n'a été ajouté.
+- Le rendu doit être confirmé après redémarrage IRIS sur la webcam réelle ; aucun enregistrement géométrique n'a été déclenché.

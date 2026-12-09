@@ -136,3 +136,41 @@ def test_video_background_updates_vtk_importer_and_camera():
     assert np.frombuffer(importer.data[0], dtype=np.uint8).reshape(4, 6, 3)[-1, 0].tolist() == [1, 2, 3]
     assert image_actor.position[2] == -100.0
     assert camera.focal_point == (0.0, 0.0, -1.0)
+
+
+
+def test_complete_glasses_asset_reaches_front_frame_and_open_temples():
+    from pathlib import Path
+
+    asset = (
+        Path(__file__).resolve().parents[1]
+        / "assets"
+        / "models"
+        / "accessories"
+        / "rectangular-acetate-glasses.glb"
+    )
+    document = read_glb_document(asset)
+
+    # A glTF loader renders only nodes reachable from the active scene.
+    scene_index = document.get("scene", 0)
+    pending = list(document["scenes"][scene_index]["nodes"])
+    visited = set()
+    while pending:
+        node_index = pending.pop()
+        if node_index in visited:
+            continue
+        visited.add(node_index)
+        pending.extend(document["nodes"][node_index].get("children", []))
+
+    reachable_meshes = {
+        document["nodes"][index]["mesh"]
+        for index in visited
+        if "mesh" in document["nodes"][index]
+    }
+    assert {0, 1, 2, 3, 4}.issubset(reachable_meshes)
+    temple_nodes = [
+        document["nodes"][index]
+        for index in visited
+        if "temple" in document["nodes"][index].get("name", "").lower()
+    ]
+    assert temple_nodes

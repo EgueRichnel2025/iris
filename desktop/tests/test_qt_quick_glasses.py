@@ -181,3 +181,24 @@ def test_split_temple_hinge_positions_reject_non_positive_scale():
         compute_glasses_hinge_positions(
             QVector3D(), QQuaternion(1.0, 0.0, 0.0, 0.0), 0.0
         )
+
+
+
+def test_quick_view_uses_one_complete_glasses_asset_not_three_loaders():
+    from pathlib import Path
+
+    import iris.qt_quick_glasses as quick_glasses
+
+    qml = (
+        Path(quick_glasses.__file__).resolve().parent
+        / "ui"
+        / "qml"
+        / "glasses_view.qml"
+    ).read_text()
+    implementation = Path(quick_glasses.__file__).read_text()
+
+    assert qml.count("RuntimeLoader {") == 1
+    assert "leftTempleSource" not in qml
+    assert "rightTempleSource" not in qml
+    assert 'rectangular-acetate-glasses.glb' in implementation
+    assert 'rectangular-acetate-glasses-front.glb' not in implementation

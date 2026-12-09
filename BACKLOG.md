@@ -684,3 +684,15 @@ Limite : l'ancrage mécanique est corrigé par code et testé ; le contact physi
 | 4 | Valider la régression. | 192 tests desktop réussis, compileall et git diff --check réussis. |
 
 À vérifier après redémarrage IRIS : placement visuel et contact des branches sur les oreilles en vue de profil.
+
+
+### 2026-12-09 — Assemblage générique de la monture et des branches
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Vérifier l'asset GLB d'origine. | rectangular-acetate-glasses.glb contient déjà la monture avant et les deux branches reliées à la scène active. |
+| 2 | Remplacer les trois RuntimeLoader par un modèle complet unique. | Les branches héritent désormais directement de la transformation et de l'échelle de la monture ; plus de décalage de position indépendant à appliquer. |
+| 3 | Vérifier la mise à l'échelle par visage. | L'échelle dépend de l'écartement interpupillaire mesuré ; tests à 82 %, 100 % et 118 % de la référence. |
+| 4 | Valider. | 197 tests desktop réussis, compileall et git diff --check réussis. |
+
+Limite ouverte : la position des oreilles n'est pas détectée par le Face Landmarker courant. Le modèle complet constitue une base proportionnelle et générique, mais un ajustement individualisé universel du contact derrière les oreilles demandera ensuite des observations anatomiques ou des contrôles de réglage dédiés.

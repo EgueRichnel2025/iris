@@ -97,3 +97,19 @@ def test_binding_rejects_missing_or_invalid_eye_landmarks():
     assert estimate_glasses_binding_pose(landmarks, matrix, projection()) is None
     assert estimate_glasses_binding_pose(np.zeros((10, 3)), matrix, projection()) is None
     assert estimate_glasses_binding_pose(np.zeros((478, 3)), np.zeros((4, 4)), projection()) is None
+
+
+
+@pytest.mark.parametrize("eye_spacing_factor", [0.82, 1.0, 1.18])
+def test_glasses_model_scale_is_derived_per_faces_measured_eye_spacing(eye_spacing_factor):
+    landmarks, matrix = synthetic_face(eye_spacing_factor=eye_spacing_factor)
+
+    pose = estimate_glasses_binding_pose(landmarks, matrix, projection())
+
+    assert pose is not None
+    assert pose.eye_spacing_cm == pytest.approx(
+        6.302291 * eye_spacing_factor, abs=1e-4
+    )
+    assert pose.scale_scene_units == pytest.approx(
+        88.76 * eye_spacing_factor, abs=0.15
+    )

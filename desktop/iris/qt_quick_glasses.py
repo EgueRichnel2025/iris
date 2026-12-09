@@ -1,4 +1,4 @@
-"""Qt Quick 3D camera compositor for independently bound glasses components."""
+"""Qt Quick 3D camera compositor for a complete face-scaled glasses model."""
 from __future__ import annotations
 
 import threading
@@ -239,7 +239,7 @@ def compute_smoothed_glasses_pose(landmarks, matrix, projection, smoother):
 
 
 class GlassesQuickView(QQuickWidget):
-    """Display the camera and independently head-bound glasses components."""
+    """Display the camera and one complete, eye-spacing-scaled glasses model."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -251,12 +251,10 @@ class GlassesQuickView(QQuickWidget):
         assets = desktop_root / "assets" / "models" / "accessories"
         qml_path = desktop_root / "iris" / "ui" / "qml" / "glasses_view.qml"
         model_paths = {
-            "modelSource": assets / "rectangular-acetate-glasses-front.glb",
-            "leftTempleSource": assets / "rectangular-acetate-glasses-left-temple.glb",
-            "rightTempleSource": assets / "rectangular-acetate-glasses-right-temple.glb",
+            "modelSource": assets / "rectangular-acetate-glasses.glb",
         }
         if not qml_path.is_file() or any(not path.is_file() for path in model_paths.values()):
-            raise FileNotFoundError("IRIS Quick 3D QML or split glasses assets are missing")
+            raise FileNotFoundError("IRIS Quick 3D QML or complete glasses asset is missing")
         self.setResizeMode(QQuickWidget.ResizeMode.SizeRootObjectToView)
         self.setClearColor(Qt.GlobalColor.black)
         self.setSource(QUrl.fromLocalFile(str(qml_path)))
@@ -317,9 +315,10 @@ class GlassesQuickView(QQuickWidget):
             return None
         root.setProperty("facePosition", position)
         root.setProperty("faceRotation", rotation)
-        root.setProperty("modelScale", scale)
-        root.setProperty("leftTemplePosition", hinge_positions["left"])
-        root.setProperty("rightTemplePosition", hinge_positions["right"])
+        # The complete GLB contains the front frame and both open temples
+        # under one parent. Its branches inherit the same head transform and
+        # per-face scale; the hinge positions below are retained only as
+        # geometry-session reference values.
         root.setProperty("hasFace", True)
 
         if frame_id is None or timestamp_ms is None:

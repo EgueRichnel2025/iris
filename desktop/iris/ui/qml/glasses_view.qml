@@ -9,21 +9,15 @@ Item {
 
     property url frameSource: ""
     property url modelSource: ""
-    property url leftTempleSource: ""
-    property url rightTempleSource: ""
     property vector3d facePosition: Qt.vector3d(0, 0, -30)
-    property vector3d leftTemplePosition: Qt.vector3d(0, 0, -30)
-    property vector3d rightTemplePosition: Qt.vector3d(0, 0, -30)
     property quaternion faceRotation: Qt.quaternion(1, 0, 0, 0)
     property bool hasFace: false
     property bool glassesEnabled: false
     property real modelScale: 88.76
     property real cameraFov: 67.4
     property vector2d principalPoint: Qt.vector2d(0.5, 0.5)
-    property bool modelLoaded: frontModel.status === RuntimeLoader.Success
-    property bool leftTempleLoaded: leftTempleModel.status === RuntimeLoader.Success
-    property bool rightTempleLoaded: rightTempleModel.status === RuntimeLoader.Success
-    property string modelError: frontModel.errorString
+    property bool modelLoaded: glassesModel.status === RuntimeLoader.Success
+    property string modelError: glassesModel.errorString
 
     Image {
         id: cameraImage
@@ -52,25 +46,9 @@ Item {
         }
 
         RuntimeLoader {
-            id: frontModel
+            id: glassesModel
             source: root.modelSource
             position: root.facePosition
-            rotation: root.faceRotation
-            scale: Qt.vector3d(root.modelScale, root.modelScale, root.modelScale)
-            visible: root.glassesEnabled && root.hasFace && status === RuntimeLoader.Success
-        }
-        RuntimeLoader {
-            id: leftTempleModel
-            source: root.leftTempleSource
-            position: root.leftTemplePosition
-            rotation: root.faceRotation
-            scale: Qt.vector3d(root.modelScale, root.modelScale, root.modelScale)
-            visible: root.glassesEnabled && root.hasFace && status === RuntimeLoader.Success
-        }
-        RuntimeLoader {
-            id: rightTempleModel
-            source: root.rightTempleSource
-            position: root.rightTemplePosition
             rotation: root.faceRotation
             scale: Qt.vector3d(root.modelScale, root.modelScale, root.modelScale)
             visible: root.glassesEnabled && root.hasFace && status === RuntimeLoader.Success
