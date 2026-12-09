@@ -1591,3 +1591,40 @@ Retirer complètement les deux branches latérales qui passent au-dessus des ore
 
 ### Limite
 L'affichage ne montre plus les branches : la monture avant et les verres restent visibles. Le contact sur les oreilles n'est donc plus recherché dans cette variante.
+
+
+## Session 2026-12-09 — Interface visiteur et capture photo/vidéo
+
+### Objectif produit
+IRIS sert d'abord de démonstrateur local : un visiteur arrive, regarde l'aperçu, essaie les filtres, prend une photo ou une vidéo et enregistre le résultat. L'interface ne doit pas exposer les propriétés de rendu, réglages de géométrie, métriques de pose ou outils de diagnostic.
+
+### Interface intégrée
+- Remplacement de l'ancienne interface latérale par une présentation sombre bleu nuit / turquoise, avec aperçu caméra dominant.
+- Les lunettes AR apparaissent comme un filtre parmi les autres, dans un carrousel horizontal unique.
+- Les effets déjà disponibles (Golden/Warm, Cool, Noir, Vivid, Soft Focus, Naturel) restent sélectionnables dans le même carrousel.
+- Les commandes visiteur sont réduites à Pause caméra, Photo/Vidéo, capture et Mes captures.
+- Les contrôles de sessions géométriques restent accessibles uniquement par l'objet interne masqué pour les tests et le flux de recherche. Les diagnostics FPS et pose ne sont plus affichés.
+
+### Captures
+- Photos : export JPG qualité 95 dans `~/Pictures/IRIS`.
+- Vidéos : enregistrement MP4V à 24 images/s, avec un échantillonnage de la prévisualisation toutes les 40 ms ; sortie dans le même dossier.
+- Lorsque le filtre lunettes est actif, la capture utilise le framebuffer de la vue Qt Quick 3D pour inclure la monture rendue. Pour les autres filtres, elle utilise la frame caméra déjà traitée.
+- À la fin d'une capture, une fenêtre de confirmation affiche un aperçu et propose d'ouvrir le dossier local.
+- Aucun transfert réseau ni publication automatique n'est effectué.
+
+### Validation
+- Tests ciblés géométrie/caméra/effets : 26 passed.
+- Nouveaux tests d'interface visiteur et capture : 4 passed.
+- Vérification manuelle du backend vidéo : l'encodeur MP4V s'ouvre et le fichier généré peut être relu par OpenCV.
+- Vérification du buffer QImage RGBA pour l'extraction de l'aperçu : réussie.
+- Lancement de `./run.sh` : processus IRIS actif ; initialisation MediaPipe/XNNPACK observée sans erreur fatale dans les premières sorties.
+- Suite complète desktop après intégration et finition visuelle : 202 passed.
+- `python -m compileall -q iris tests` : réussi.
+- `git diff --check` : réussi.
+- Contrôle de disposition Qt offscreen à 1280 × 820 : structure, proportions, boutons photo/vidéo et carrousel vérifiés. Le panneau caméra/AR était simulé pour ce contrôle de layout.
+- Application native relancée par `./run.sh` ; processus IRIS actif après initialisation MediaPipe/XNNPACK.
+
+### Limites connues
+- Le bouton « Mes captures » ouvre le dossier local ; il ne construit pas encore une galerie interne avec vignettes.
+- La vidéo est un enregistrement de la prévisualisation rendue, sans audio.
+- Le mode reste une application desktop locale. Une future version web pourra reprendre cette logique d'interface, mais n'est pas créée dans cette session.

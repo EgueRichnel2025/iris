@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#091018">
+<title>IRIS — Essayez les filtres</title>
+<style>
+:root{
+  color-scheme:dark;--bg:#091018;--panel:#101a24;--panel2:#14212c;--line:#263845;
+  --text:#edf5f5;--muted:#8da1aa;--teal:#71ddc8;--teal-dark:#173b3b;--mint:#aaf4df;
+  --pink:#ff9db8;--radius:22px;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 47% -20%,#203d43 0,transparent 48%),radial-gradient(ellipse at 100% 90%,#1c253a 0,transparent 35%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.app{min-height:100vh;display:grid;grid-template-rows:72px 1fr 150px;max-width:1600px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,3vw,44px);border-bottom:1px solid #ffffff10;background:#081019a8;backdrop-filter:blur(16px)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:.19em;font-size:14px}
+.brandmark{width:35px;height:35px;border-radius:12px;background:linear-gradient(145deg,#a8f1dd,#54bdaa);display:grid;place-items:center;color:#09221f;font-size:19px;box-shadow:0 5px 24px #6dd8c44a}
+.brand small{display:block;color:#718892;font-size:9px;letter-spacing:.16em;font-weight:600;margin-top:3px}
+.header-right{display:flex;align-items:center;gap:12px}
+.demo-pill,.cam-pill{border:1px solid #2a424d;background:#101e27;border-radius:999px;padding:8px 12px;color:#b9cbd0;font-size:10px;letter-spacing:.04em}
+.cam-pill{display:flex;align-items:center;gap:8px;color:#a8e9d7}
+.dot{width:7px;height:7px;border-radius:50%;background:#63d9ab;box-shadow:0 0 12px #63d9ab}
+.ghost{border:1px solid #30424c;background:#14212b;color:#c2d1d5;border-radius:12px;padding:9px 12px;font-size:11px}
+.ghost:hover{border-color:#74cbb9;color:#eafff8}
+main{width:min(1220px,calc(100% - 44px));margin:0 auto;display:flex;align-items:center;justify-content:center;padding:24px 0 14px;min-height:0}
+.experience{width:100%;display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:24px;align-items:center}
+.camera-column{min-width:0}
+.title-row{display:flex;justify-content:space-between;align-items:end;margin:0 3px 13px;gap:12px}
+.title-row h1{font-size:clamp(20px,2.4vw,28px);letter-spacing:-.05em;margin:0;font-weight:750}
+.title-row p{font-size:11px;color:var(--muted);margin:5px 0 0}
+.preview-shell{position:relative;padding:8px;border:1px solid #31434e;border-radius:27px;background:linear-gradient(145deg,#1d303b,#101a24 55%,#283245);box-shadow:0 28px 80px #0008,0 0 55px #70d8c413}
+.stage{position:relative;overflow:hidden;aspect-ratio:16/9;min-height:280px;border-radius:19px;background:radial-gradient(ellipse at 50% 42%,#8b8d9c,#475965 55%,#1e2c3a 100%);isolation:isolate}
+#cameraFeed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;z-index:0;transform:scaleX(-1)}
+.demo-scene{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#c3b5a9 0,#697d81 45%,#31404e 100%);z-index:0}
+.scene-glow{position:absolute;width:55%;height:125%;left:23%;top:-20%;background:linear-gradient(130deg,#ffffff18,transparent 55%);filter:blur(16px)}
+.person{position:absolute;left:50%;top:10%;transform:translateX(-50%);height:83%;width:31%;min-width:190px;max-width:300px;border-radius:47% 47% 39% 39%;background:linear-gradient(110deg,#d5aa92,#ac806b 62%,#805e55);box-shadow:0 24px 70px #10182380}
+.hair{position:absolute;left:-3%;top:-2%;width:106%;height:31%;border-radius:60% 60% 18% 18%;background:linear-gradient(100deg,#312831,#191820 75%)}
+.ear{position:absolute;top:39%;width:13%;height:22%;border-radius:50%;background:#9d7563}
+.ear.left{left:-7%}.ear.right{right:-7%}
+.neck{position:absolute;width:29%;height:23%;bottom:-13%;left:35%;background:#966f61}
+.shirt{position:absolute;left:-34%;bottom:-25%;width:168%;height:34%;border-radius:50% 50% 0 0;background:linear-gradient(110deg,#2e4650,#202936)}
+.brow{position:absolute;top:39%;width:22%;height:3px;border-radius:5px;background:#60473d}
+.brow.left{left:19%}.brow.right{right:19%}
+.eye{position:absolute;top:43%;width:8%;height:6px;border-radius:50%;background:#27232b}
+.eye.left{left:26%}.eye.right{right:26%}
+.nose{position:absolute;left:48%;top:47%;width:5%;height:16%;border-right:2px solid #865f50;border-bottom:2px solid #865f50;border-radius:0 0 60% 0;opacity:.55}
+.mouth{position:absolute;left:42%;top:70%;width:16%;height:6px;border-bottom:2px solid #71494a;border-radius:50%}
+.glasses-overlay{position:absolute;z-index:3;width:39%;max-width:390px;min-width:220px;height:auto;left:50%;top:43%;transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 4px 5px #10151c8c);pointer-events:none}
+.glasses-overlay .frame{fill:none;stroke:var(--frame,#151a20);stroke-width:8;stroke-linejoin:round}
+.glasses-overlay .lens{fill:var(--lens,#b7d9d5);fill-opacity:.13;stroke:none}
+.glasses-overlay .bridge{fill:none;stroke:var(--frame,#151a20);stroke-width:8;stroke-linecap:round}
+.glasses-overlay .shine{fill:none;stroke:#ffffff7a;stroke-width:2;stroke-linecap:round}
+.stage[data-filter="classic"]{--frame:#171b22;--lens:#b7d9d5}
+.stage[data-filter="gold"]{--frame:#b68b4b;--lens:#ead8b1}
+.stage[data-filter="retro"]{--frame:#382b2a;--lens:#c8a49a}
+.stage[data-filter="clear"]{--frame:#c4d4d0;--lens:#c6e6e5}
+.stage[data-filter="night"]{--frame:#33394d;--lens:#8a9be8}
+.stage[data-filter="rose"]{--frame:#b16a82;--lens:#f0b8c8}
+.stage[data-filter="classic"] .glasses-overlay{width:39%}
+.stage[data-filter="gold"] .glasses-overlay{width:41%}
+.stage[data-filter="retro"] .glasses-overlay{width:37%}
+.stage[data-filter="clear"] .glasses-overlay{width:40%}
+.stage[data-filter="night"] .glasses-overlay{width:42%}
+.stage[data-filter="rose"] .glasses-overlay{width:39%}
+.stage[data-filter="retro"] .glasses-overlay{transform:translate(-50%,-50%) scaleY(1.12)}
+.stage[data-filter="night"] .glasses-overlay{transform:translate(-50%,-50%) scaleX(1.05)}
+.stage-top{position:absolute;z-index:5;top:15px;left:17px;right:17px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.stage-badge{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#f2fffa;background:#09131b8c;border:1px solid #ffffff36;border-radius:999px;padding:8px 11px;backdrop-filter:blur(10px)}
+.stage-badge.right{color:#d9e7e8;letter-spacing:.04em;text-transform:none}
+.stage-bottom{position:absolute;z-index:5;bottom:15px;left:17px;right:17px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.stage-filter-name{font-size:11px;font-weight:750;text-shadow:0 2px 12px #0009}
+.stage-filter-name small{display:block;color:#e0e8e4b8;font-weight:500;font-size:9px;margin-top:3px}
+.stage-help{font-size:9px;color:#ffffffc7;background:#0a111a70;border-radius:8px;padding:7px 10px}
+.controls{display:flex;flex-direction:column;align-items:center;gap:13px;padding:20px 14px;border:1px solid #293b46;border-radius:22px;background:linear-gradient(160deg,#14232d,#0d1720);box-shadow:0 15px 40px #0004}
+.mode-switch{display:flex;width:100%;background:#0a121a;border:1px solid #293a45;border-radius:999px;padding:4px;gap:3px}
+.mode-switch button{flex:1;border:0;background:transparent;color:#8397a0;border-radius:999px;padding:8px 4px;font-size:9px;font-weight:800;letter-spacing:.07em}
+.mode-switch button.active{background:#284c4b;color:#c9fff0;box-shadow:0 2px 9px #0004}
+.capture-btn{width:82px;height:82px;border-radius:50%;border:5px solid #d5fff0;background:linear-gradient(145deg,#aaf5df,#5dc9b2);box-shadow:0 0 0 5px #5dd0b32c,0 8px 28px #0007;color:#102a28;font-size:26px;display:grid;place-items:center;transition:transform .15s,box-shadow .15s}
+.capture-btn:hover{transform:scale(1.04);box-shadow:0 0 0 7px #5dd0b344,0 8px 30px #0008}
+.capture-btn.recording{background:#ff7292;border-color:#ffe4ea;color:#35111b;box-shadow:0 0 0 6px #ff719333,0 8px 28px #0007}
+.capture-caption{font-size:10px;color:#9dafb6;text-align:center;margin-top:-5px}
+.side-action{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #30444f;background:#172630;color:#ccdcdf;border-radius:12px;padding:10px 8px;font-size:10px}
+.side-action:hover{border-color:#72cbb9;background:#1b333b}
+.side-action .ico{font-size:15px;color:#9be9d5}
+.control-divider{height:1px;width:100%;background:#283b44;margin:2px 0}
+.privacy-note{font-size:9px;line-height:1.5;color:#6f858e;text-align:center}
+.gallery-btn{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#91a6ad;font-size:10px;padding:6px}
+.gallery-btn b{background:#253842;color:#d8ecec;width:23px;height:23px;border-radius:8px;display:grid;place-items:center;font-size:12px}
+.filter-dock{border-top:1px solid #ffffff10;background:#0b141dce;backdrop-filter:blur(18px);padding:13px clamp(18px,3vw,44px) 16px}
+.dock-head{display:flex;justify-content:space-between;align-items:center;margin:0 auto 10px;max-width:1180px}
+.dock-head strong{font-size:11px;letter-spacing:.03em}
+.dock-head span{font-size:9px;color:#7d929b}
+.filters{display:flex;justify-content:center;gap:clamp(8px,2vw,20px);margin:auto;max-width:1180px;overflow:auto;padding:2px 3px 5px;scrollbar-width:thin;scrollbar-color:#324b53 transparent}
+.filter{border:0;background:transparent;color:#859aa3;min-width:74px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:9px;padding:0 3px}
+.filter-art{height:52px;width:62px;border-radius:15px;border:1px solid #3b505b;background:linear-gradient(135deg,#485e69,#b1a39c);position:relative;transition:.18s;overflow:hidden}
+.filter-art:before{content:"";position:absolute;left:13px;top:20px;width:34px;height:11px;border:3px solid #171b22;border-radius:5px}
+.filter-art:after{content:"";position:absolute;left:29px;top:23px;width:7px;border-top:2px solid #171b22}
+.filter:nth-child(2) .filter-art{background:linear-gradient(135deg,#6c675b,#d5c09c)}
+.filter:nth-child(2) .filter-art:before{border-color:#b68b4b}
+.filter:nth-child(3) .filter-art{background:linear-gradient(135deg,#655e69,#c69e98)}
+.filter:nth-child(3) .filter-art:before{border-color:#382b2a;border-radius:50% 50% 5px 5px}
+.filter:nth-child(4) .filter-art{background:linear-gradient(135deg,#6c8183,#d1dbd0)}
+.filter:nth-child(4) .filter-art:before{border-color:#c4d4d0}
+.filter:nth-child(5) .filter-art{background:linear-gradient(135deg,#343e5d,#9a9dc5)}
+.filter:nth-child(5) .filter-art:before{border-color:#33394d}
+.filter:nth-child(6) .filter-art{background:linear-gradient(135deg,#795565,#e2aebc)}
+.filter:nth-child(6) .filter-art:before{border-color:#b16a82}
+.filter.active{color:#d7fff4;font-weight:750}
+.filter.active .filter-art{border:2px solid #89e6d1;box-shadow:0 0 0 3px #70d9c322,0 7px 20px #0004;transform:translateY(-2px)}
+.filter.active .filter-art:after{content:"✓";left:auto;right:-1px;top:-1px;width:16px;height:16px;background:#91e7d0;border-radius:50%;border:0;color:#0d2925;font-size:10px;display:grid;place-items:center;font-weight:900}
+.overlay{position:fixed;inset:0;background:#05090edb;backdrop-filter:blur(12px);z-index:20;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.result-card{width:min(760px,100%);border:1px solid #344954;background:linear-gradient(145deg,#172731,#0d1720);border-radius:24px;box-shadow:0 30px 100px #000a;padding:20px}
+.result-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.result-head h2{font-size:18px;letter-spacing:-.04em;margin:0}
+.result-head p{font-size:10px;color:#91a7af;margin:5px 0 0}
+.close{width:33px;height:33px;border-radius:10px;border:1px solid #354a55;background:#15252f;color:#d6e4e6}
+.result-media{width:100%;max-height:55vh;aspect-ratio:16/9;object-fit:contain;background:#081019;border-radius:15px;border:1px solid #2c414d}
+.result-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:15px}
+.action{border:1px solid #344a55;border-radius:11px;padding:11px 16px;background:#172a34;color:#d5e3e6;font-size:11px}
+.action.primary{background:#79dfc9;color:#0a2623;border-color:#79dfc9;font-weight:850}
+.action:disabled{opacity:.4;cursor:default}
+.toast{position:fixed;z-index:30;left:50%;bottom:175px;transform:translate(-50%,15px);background:#d8fff0;color:#0b2823;border-radius:999px;padding:10px 16px;font-size:11px;font-weight:750;box-shadow:0 8px 35px #0007;opacity:0;pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:900px){.experience{grid-template-columns:minmax(0,1fr) 155px;gap:13px}.controls{padding:16px 9px}.capture-btn{height:70px;width:70px}.stage{min-height:240px}.person{width:40%}}
+@media(max-width:650px){.app{grid-template-rows:62px 1fr 132px;min-height:100svh}.brand small,.demo-pill{display:none}header{padding:0 14px}.header-right{gap:7px}.cam-pill{font-size:9px;padding:7px 9px}main{width:calc(100% - 22px);padding:12px 0;align-items:start}.experience{display:flex;flex-direction:column;gap:10px}.camera-column{width:100%}.title-row{margin:0 3px 8px}.title-row h1{font-size:19px}.title-row p{font-size:9px}.preview-shell{padding:5px;border-radius:18px}.stage{min-height:220px;border-radius:13px}.person{width:47%;min-width:0}.glasses-overlay{min-width:0;width:48%}.stage-help{display:none}.controls{width:100%;display:grid;grid-template-columns:1fr 74px 1fr;grid-template-rows:auto auto;gap:6px;padding:8px 10px;border-radius:15px}.mode-switch{grid-column:1;grid-row:1}.capture-btn{grid-column:2;grid-row:1/3;width:58px;height:58px;border-width:4px;font-size:20px}.capture-caption{grid-column:2;grid-row:3;font-size:8px}.side-action{font-size:9px;padding:8px 4px}.side-action.flip{grid-column:3;grid-row:1}.side-action.gallery{grid-column:1;grid-row:2}.privacy-note{display:none}.control-divider{display:none}.filter-dock{padding:9px 12px 10px}.dock-head{margin-bottom:7px}.filters{justify-content:flex-start;gap:10px}.filter{min-width:65px}.filter-art{width:53px;height:43px}.filter-art:before{left:10px;top:16px;width:30px}.filter-art:after{left:24px;top:19px}.filter-dock{min-height:130px}.toast{bottom:145px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><span class="brandmark">✦</span><span>IRIS<small>TRY · CAPTURE · KEEP</small></span></div>
+  <div class="header-right"><span class="demo-pill">EXPÉRIENCE DE DÉMONSTRATION</span><span class="cam-pill"><i class="dot" id="statusDot"></i><span id="cameraStatus">Aperçu de démonstration</span></span><button class="ghost" id="startCameraBtn">Activer ma caméra</button></div>
+</header>
+
+<main>
+<div class="experience">
+  <section class="camera-column">
+    <div class="title-row"><div><h1>Essaie un nouveau look.</h1><p>Choisis un filtre et amuse-toi devant la caméra.</p></div><button class="gallery-btn" id="galleryBtn"><b>▣</b> Mes captures</button></div>
+    <div class="preview-shell">
+      <div class="stage" id="stage" data-filter="classic">
+        <video id="cameraFeed" autoplay muted playsinline></video>
+        <div class="demo-scene" id="demoScene"><div class="scene-glow"></div><div class="person"><div class="hair"></div><div class="ear left"></div><div class="ear right"></div><div class="neck"></div><div class="shirt"></div><div class="brow left"></div><div class="brow right"></div><div class="eye left"></div><div class="eye right"></div><div class="nose"></div><div class="mouth"></div></div></div>
+        <svg class="glasses-overlay" id="glassesSvg" viewBox="0 0 360 100" aria-hidden="true">
+          <path class="lens" d="M15 18 Q15 10 25 10 H157 Q168 10 168 22 V70 Q168 84 153 84 H29 Q15 84 15 68 Z"/>
+          <path class="lens" d="M192 22 Q192 10 203 10 H335 Q345 10 345 18 V68 Q345 84 331 84 H207 Q192 84 192 70 Z"/>
+          <path class="frame" d="M15 18 Q15 10 25 10 H157 Q168 10 168 22 V70 Q168 84 153 84 H29 Q15 84 15 68 Z"/>
+          <path class="frame" d="M192 22 Q192 10 203 10 H335 Q345 10 345 18 V68 Q345 84 331 84 H207 Q192 84 192 70 Z"/>
+          <path class="bridge" d="M168 32 Q180 23 192 32"/>
+          <path class="shine" d="M34 23 H68 M210 23 H244"/>
+        </svg>
+        <div class="stage-top"><span class="stage-badge">IRIS CAMERA</span><span class="stage-badge right" id="stageMode">Mode photo</span></div>
+        <div class="stage-bottom"><div class="stage-filter-name" id="activeFilterName">CLASSIC BLACK<small>Un intemporel.</small></div><span class="stage-help">Place ton visage au centre de l'écran</span></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="controls">
+    <div class="mode-switch" role="group" aria-label="Mode de capture"><button id="photoMode" class="active" aria-pressed="true">PHOTO</button><button id="videoMode" aria-pressed="false">VIDÉO</button></div>
+    <button class="capture-btn" id="captureBtn" aria-label="Prendre une photo"><span id="captureIcon">●</span></button>
+    <div class="capture-caption" id="captureCaption">Appuie pour prendre une photo</div>
+    <button class="side-action flip" id="flipBtn"><span class="ico">↻</span> Changer de caméra</button>
+    <div class="control-divider"></div>
+    <button class="side-action gallery" id="quickSaveBtn"><span class="ico">▣</span> Voir mes captures</button>
+    <div class="privacy-note">Tes captures restent sur cet appareil. Rien n'est publié automatiquement.</div>
+  </aside>
+</div>
+</main>
+
+<footer class="filter-dock">
+  <div class="dock-head"><strong>CHOISIS TON FILTRE</strong><span id="filterCount">6 filtres à essayer</span></div>
+  <div class="filters" id="filters">
+    <button class="filter active" data-filter="classic"><span class="filter-art"></span><span>Classic</span></button>
+    <button class="filter" data-filter="gold"><span class="filter-art"></span><span>Golden</span></button>
+    <button class="filter" data-filter="retro"><span class="filter-art"></span><span>Retro</span></button>
+    <button class="filter" data-filter="clear"><span class="filter-art"></span><span>Crystal</span></button>
+    <button class="filter" data-filter="night"><span class="filter-art"></span><span>Midnight</span></button>
+    <button class="filter" data-filter="rose"><span class="filter-art"></span><span>Rose</span></button>
+  </div>
+</footer>
+</div>
+
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="result-card"><div class="result-head"><div><h2 id="resultTitle">Ta photo est prête</h2><p id="resultDescription">Ton souvenir est prêt à être enregistré.</p></div><button class="close" id="closeResult" aria-label="Fermer">✕</button></div>
+    <img class="result-media" id="photoResult" alt="Aperçu de la photo capturée" hidden>
+    <video class="result-media" id="videoResult" controls playsinline hidden></video>
+    <div class="result-actions"><button class="action" id="retakeBtn">Recommencer</button><button class="action primary" id="saveResultBtn">Enregistrer la photo</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const filters = {
+    classic:{title:"CLASSIC BLACK",tagline:"Un intemporel.",frame:"#171b22"},
+    gold:{title:"GOLDEN TOUCH",tagline:"Une touche dorée.",frame:"#b68b4b"},
+    retro:{title:"RETRO FRAME",tagline:"Un esprit vintage.",frame:"#382b2a"},
+    clear:{title:"CRYSTAL CLEAR",tagline:"L'élégance en transparence.",frame:"#c4d4d0"},
+    night:{title:"MIDNIGHT",tagline:"Un style affirmé.",frame:"#33394d"},
+    rose:{title:"ROSE MOOD",tagline:"Une note de douceur.",frame:"#b16a82"}
+  };
+  let selectedFilter = "classic";
+  let mode = "photo";
+  let stream = null;
+  let facing = "user";
+  let recorder = null;
+  let chunks = [];
+  let recordingCanvas = null;
+  let recordingContext = null;
+  let recordingTimer = null;
+  let recordingStartedAt = 0;
+  let recordedBlob = null;
+  let photoDataUrl = null;
+  let resultKind = null;
+  let lastSavedUrl = null;
+
+  const video = $("cameraFeed");
+  const stage = $("stage");
+  const glassesSvg = $("glassesSvg");
+
+  function notify(message){
+    const toast = $("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(notify.timer);
+    notify.timer = setTimeout(() => toast.classList.remove("show"), 2500);
+  }
+  function setFilter(id){
+    if(!filters[id]) return;
+    selectedFilter = id;
+    stage.dataset.filter = id;
+    document.querySelectorAll(".filter").forEach(btn => {
+      const active = btn.dataset.filter === id;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    $("activeFilterName").innerHTML = filters[id].title + "<small>" + filters[id].tagline + "</small>";
+  }
+  document.querySelectorAll(".filter").forEach(btn => btn.addEventListener("click", () => setFilter(btn.dataset.filter)));
+
+  function setMode(next){
+    if(mode === next) return;
+    mode = next;
+    $("photoMode").classList.toggle("active", mode === "photo");
+    $("videoMode").classList.toggle("active", mode === "video");
+    $("photoMode").setAttribute("aria-pressed", String(mode === "photo"));
+    $("videoMode").setAttribute("aria-pressed", String(mode === "video"));
+    $("stageMode").textContent = mode === "photo" ? "Mode photo" : "Mode vidéo";
+    $("captureIcon").textContent = mode === "photo" ? "●" : "■";
+    $("captureBtn").classList.remove("recording");
+    $("captureCaption").textContent = mode === "photo" ? "Appuie pour prendre une photo" : "Appuie pour commencer à filmer";
+    $("captureBtn").setAttribute("aria-label", mode === "photo" ? "Prendre une photo" : "Commencer la vidéo");
+  }
+  $("photoMode").addEventListener("click", () => setMode("photo"));
+  $("videoMode").addEventListener("click", () => setMode("video"));
+
+  async function startCamera(){
+    if(!navigator.mediaDevices?.getUserMedia){
+      notify("La caméra n'est pas disponible dans ce navigateur.");
+      return;
+    }
+    try{
+      if(stream) stream.getTracks().forEach(track => track.stop());
+      stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false});
+      video.srcObject = stream;
+      await video.play();
+      video.style.display = "block";
+      $("demoScene").style.display = "none";
+      $("cameraStatus").textContent = "Caméra connectée";
+      $("statusDot").style.background = "#63d9ab";
+      $("startCameraBtn").textContent = "Caméra activée";
+      $("startCameraBtn").disabled = true;
+      notify("Caméra activée. Choisis un filtre !");
+    }catch(err){
+      console.warn("Accès caméra refusé ou indisponible:", err);
+      $("cameraStatus").textContent = "Aperçu de démonstration";
+      notify("Caméra non activée : tu peux quand même découvrir l'interface.");
+    }
+  }
+  $("startCameraBtn").addEventListener("click", startCamera);
+  $("flipBtn").addEventListener("click", async () => {
+    if(!stream){notify("Active d'abord la caméra.");return;}
+    facing = facing === "user" ? "environment" : "user";
+    await startCamera();
+  });
+
+  function frameSvg(){
+    const f = filters[selectedFilter];
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="200" viewBox="0 0 360 100">'+
+      '<path fill="none" stroke="'+f.frame+'" stroke-width="8" stroke-linejoin="round" d="M15 18 Q15 10 25 10 H157 Q168 10 168 22 V70 Q168 84 153 84 H29 Q15 84 15 68 Z"/>'+
+      '<path fill="none" stroke="'+f.frame+'" stroke-width="8" stroke-linejoin="round" d="M192 22 Q192 10 203 10 H335 Q345 10 345 18 V68 Q345 84 331 84 H207 Q192 84 192 70 Z"/>'+
+      '<path fill="none" stroke="'+f.frame+'" stroke-width="8" stroke-linecap="round" d="M168 32 Q180 23 192 32"/>'+
+      '<path fill="#ffffff" fill-opacity=".16" d="M25 14 H157 V70 Q157 78 148 78 H30 Q22 78 22 68 V20 Z M203 14 H335 V68 Q335 78 327 78 H208 Q203 78 203 70 Z"/>'+
+      '<path fill="none" stroke="#ffffff88" stroke-width="2" d="M34 23 H68 M210 23 H244"/></svg>';
+  }
+  function drawFallback(ctx,w,h){
+    const bg = ctx.createRadialGradient(w*.5,h*.35,20,w*.5,h*.5,w*.75);
+    bg.addColorStop(0,"#c3b5a9");bg.addColorStop(.48,"#697d81");bg.addColorStop(1,"#253744");
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#24212a";ctx.beginPath();ctx.ellipse(w*.5,h*.32,w*.16,h*.14,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#bd9279";ctx.beginPath();ctx.ellipse(w*.5,h*.53,w*.155,h*.30,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#bd9279";ctx.beginPath();ctx.ellipse(w*.343,h*.52,w*.027,h*.085,0,0,Math.PI*2);ctx.ellipse(w*.657,h*.52,w*.027,h*.085,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#273b46";ctx.beginPath();ctx.ellipse(w*.5,h*1.02,w*.31,h*.29,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#30232b";ctx.beginPath();ctx.ellipse(w*.5,h*.30,w*.167,h*.16,0,Math.PI,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#32252a";ctx.beginPath();ctx.ellipse(w*.445,h*.51,w*.012,h*.006,0,0,Math.PI*2);ctx.ellipse(w*.555,h*.51,w*.012,h*.006,0,0,Math.PI*2);ctx.fill();
+  }
+  function drawFrame(ctx,w,h){
+    ctx.clearRect(0,0,w,h);
+    if(stream && video.readyState >= 2){
+      const sw=video.videoWidth,sh=video.videoHeight,scale=Math.max(w/sw,h/sh),dw=sw*scale,dh=sh*scale;
+      ctx.save();ctx.translate(w,0);ctx.scale(-1,1);ctx.drawImage(video,(w-dw)/2,(h-dh)/2,dw,dh);ctx.restore();
+    }else drawFallback(ctx,w,h);
+    const svgBlob = new Blob([frameSvg()],{type:"image/svg+xml"});
+    return createImageBitmap(svgBlob).then(img => {
+      const gw=w*.40,gh=gw*(100/360);
+      ctx.drawImage(img,(w-gw)/2,h*.39-gw*.5*(100/360),gw,gh);
+      img.close();
+    });
+  }
+  async function makePhoto(){
+    const c=document.createElement("canvas");c.width=1280;c.height=720;
+    const ctx=c.getContext("2d");
+    await drawFrame(ctx,c.width,c.height);
+    photoDataUrl=c.toDataURL("image/png");
+    $("photoResult").src=photoDataUrl;
+    $("photoResult").hidden=false;$("videoResult").hidden=true;
+    $("resultTitle").textContent="Ta photo est prête";
+    $("resultDescription").textContent="Tu peux la recommencer ou l'enregistrer sur cet appareil.";
+    $("saveResultBtn").textContent="↓  Enregistrer la photo";
+    $("resultOverlay").classList.add("open");
+    resultKind="photo";
+  }
+  async function beginRecording(){
+    if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){
+      notify("L'enregistrement vidéo n'est pas pris en charge par ce navigateur.");
+      return;
+    }
+    recordingCanvas=document.createElement("canvas");recordingCanvas.width=1280;recordingCanvas.height=720;
+    recordingContext=recordingCanvas.getContext("2d");
+    const drawLoop=async()=>{
+      if(!recorder || recorder.state!=="recording")return;
+      await drawFrame(recordingContext,recordingCanvas.width,recordingCanvas.height);
+      if(recorder && recorder.state==="recording")requestAnimationFrame(drawLoop);
+    };
+    await drawFrame(recordingContext,recordingCanvas.width,recordingCanvas.height);
+    const canvasStream=recordingCanvas.captureStream(24);
+    try{
+      const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";
+      recorder=new MediaRecorder(canvasStream,{mimeType:mime});
+      chunks=[];
+      recorder.ondataavailable=e=>{if(e.data && e.data.size)chunks.push(e.data);};
+      recorder.onstop=()=>{
+        recordedBlob=new Blob(chunks,{type:recorder.mimeType || "video/webm"});
+        const url=URL.createObjectURL(recordedBlob);
+        $("videoResult").src=url;$("videoResult").hidden=false;$("photoResult").hidden=true;
+        $("resultTitle").textContent="Ta vidéo est prête";
+        $("resultDescription").textContent="Tu peux la visionner puis l'enregistrer sur cet appareil.";
+        $("saveResultBtn").textContent="↓  Enregistrer la vidéo";
+        $("resultOverlay").classList.add("open");
+        resultKind="video";
+        canvasStream.getTracks().forEach(t=>t.stop());
+      };
+      recorder.start(250);
+      recordingStartedAt=Date.now();
+      $("captureBtn").classList.add("recording");
+      $("captureIcon").textContent="■";
+      $("captureCaption").textContent="Enregistrement · 00:00 — Appuie pour arrêter";
+      recordingTimer=setInterval(()=>{
+        const seconds=Math.floor((Date.now()-recordingStartedAt)/1000);
+        $("captureCaption").textContent="Enregistrement · "+String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+" — Arrêter";
+      },250);
+      drawLoop();
+      notify("Enregistrement démarré.");
+    }catch(err){
+      console.error(err);canvasStream.getTracks().forEach(t=>t.stop());notify("Impossible de démarrer l'enregistrement.");
+    }
+  }
+  function stopRecording(){
+    if(recorder && recorder.state==="recording"){
+      recorder.stop();clearInterval(recordingTimer);recordingTimer=null;
+      $("captureBtn").classList.remove("recording");
+      $("captureIcon").textContent="■";
+      $("captureCaption").textContent="Vidéo terminée";
+    }
+  }
+  $("captureBtn").addEventListener("click",()=>{
+    if(mode==="photo") makePhoto();
+    else if(recorder && recorder.state==="recording") stopRecording();
+    else beginRecording();
+  });
+
+  function saveBlob(blob,name){
+    const url=URL.createObjectURL(blob);lastSavedUrl=url;
+    const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    notify("Fichier enregistré sur ton appareil.");
+  }
+  $("saveResultBtn").addEventListener("click",()=>{
+    const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+    if(resultKind==="photo" && photoDataUrl){
+      const a=document.createElement("a");a.href=photoDataUrl;a.download="iris-photo-"+stamp+".png";document.body.appendChild(a);a.click();a.remove();
+    }else if(resultKind==="video" && recordedBlob){
+      saveBlob(recordedBlob,"iris-video-"+stamp+".webm");
+    }
+    closeResult();
+    setMode("photo");
+  });
+  function closeResult(){
+    $("resultOverlay").classList.remove("open");
+    $("videoResult").pause();
+  }
+  $("closeResult").addEventListener("click",closeResult);
+  $("retakeBtn").addEventListener("click",()=>{closeResult();setMode("photo");});
+  $("resultOverlay").addEventListener("click",e=>{if(e.target===$("resultOverlay"))closeResult();});
+  function showGallery(){notify("Les fichiers enregistrés se trouvent dans le dossier Téléchargements.");}
+  $("galleryBtn").addEventListener("click",showGallery);
+  $("quickSaveBtn").addEventListener("click",showGallery);
+  window.addEventListener("beforeunload",()=>{
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+    if(lastSavedUrl)URL.revokeObjectURL(lastSavedUrl);
+  });
+  setFilter("classic");
+})();
+</script>
+</body>
+</html>

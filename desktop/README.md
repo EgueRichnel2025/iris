@@ -23,7 +23,9 @@ The active native application for real-time camera filters and facial effects.
 - Live camera preview powered by OpenCV.
 - Real-time image effects: Original, Warm, Cool, Noir, Vivid and Soft Focus.
 - Camera pause and restart controls with an FPS display.
-- Local photo capture in the user's `Pictures/IRIS` folder.
+- Visitor-facing filter carousel with a simple Photo / Video capture workflow.
+- Local photo capture (JPG) and video recording (MP4) in the user's `Pictures/IRIS` folder, including the rendered Qt Quick 3D glasses preview.
+- A local capture confirmation with a preview and direct access to the capture folder.
 - Camera frames are processed on the device.
 - Real-time face detection with a 478-point facial landmark overlay.
 - Temporal EMA smoothing to reduce landmark jitter.
