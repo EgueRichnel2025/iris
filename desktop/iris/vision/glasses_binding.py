@@ -30,12 +30,15 @@ GLB_LENS_CENTER_SPACING_METERS = 0.0710009
 # Geometric midpoint of the two lens centers in the GLB's root-local frame.
 GLB_LENS_MIDPOINT_METERS = np.array([0.0, 0.023, 0.0], dtype=np.float64)
 
-# Mechanical hinge pivots in the front model's outer local frame (meters).
-# The front GLB root translates its children by y=-0.027 m; the raw hinge
-# coordinates are y=0.049 m, giving y=0.022 m in the RuntimeLoader frame.
-# The split temple GLBs use each hinge as their scene origin.
-GLB_LEFT_TEMPLE_HINGE_METERS = np.array([-0.060, 0.022, 0.0], dtype=np.float64)
-GLB_RIGHT_TEMPLE_HINGE_METERS = np.array([0.060, 0.022, 0.0], dtype=np.float64)
+# Attachment offsets for the independently loaded temple GLBs (meters).
+# The front and split-temple GLBs all retain the same root translation
+# [0, -0.027, 0]. Since RuntimeLoader applies that translation to each model,
+# it cancels when positioning one model relative to the other. The split
+# temple meshes are re-centered around their hinge: matching their vertices
+# against the complete front-model temple geometry requires offsets
+# x=+/-0.060 m and y=0.049 m (not y=0.022 m).
+GLB_LEFT_TEMPLE_HINGE_METERS = np.array([-0.060, 0.049, 0.0], dtype=np.float64)
+GLB_RIGHT_TEMPLE_HINGE_METERS = np.array([0.060, 0.049, 0.0], dtype=np.float64)
 
 # Move the lens plane slightly toward the camera from the detected eye surface.
 LENS_CLEARANCE_CM = 0.35

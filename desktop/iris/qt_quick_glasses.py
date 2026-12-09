@@ -311,15 +311,15 @@ class GlassesQuickView(QQuickWidget):
         if pose is None:
             root.setProperty("hasFace", False)
             return None
-        position, rotation, scale, smoothed_temples = pose
-        if smoothed_temples is None:
+        position, rotation, scale, hinge_positions = pose
+        if hinge_positions is None:
             root.setProperty("hasFace", False)
             return None
         root.setProperty("facePosition", position)
         root.setProperty("faceRotation", rotation)
         root.setProperty("modelScale", scale)
-        root.setProperty("leftTemplePosition", smoothed_temples["left"])
-        root.setProperty("rightTemplePosition", smoothed_temples["right"])
+        root.setProperty("leftTemplePosition", hinge_positions["left"])
+        root.setProperty("rightTemplePosition", hinge_positions["right"])
         root.setProperty("hasFace", True)
 
         if frame_id is None or timestamp_ms is None:
@@ -338,12 +338,12 @@ class GlassesQuickView(QQuickWidget):
             ),
             scale_scene_units=float(scale),
             left_temple_cm=np.asarray(
-                (smoothed_temples["left"].x(), smoothed_temples["left"].y(),
-                 smoothed_temples["left"].z()), dtype=np.float64
+                (hinge_positions["left"].x(), hinge_positions["left"].y(),
+                 hinge_positions["left"].z()), dtype=np.float64
             ),
             right_temple_cm=np.asarray(
-                (smoothed_temples["right"].x(), smoothed_temples["right"].y(),
-                 smoothed_temples["right"].z()), dtype=np.float64
+                (hinge_positions["right"].x(), hinge_positions["right"].y(),
+                 hinge_positions["right"].z()), dtype=np.float64
             ),
             projection=projection,
         )

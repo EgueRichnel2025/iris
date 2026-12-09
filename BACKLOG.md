@@ -672,3 +672,15 @@ Fichiers modifiés : `desktop/iris/camera.py`, `desktop/iris/main_window.py`, `d
 | 4 | Ajouter les tests de pivots et de rotation. | 192 tests desktop réussis ; compileall et git diff --check réussis. |
 
 Limite : l'ancrage mécanique est corrigé par code et testé ; le contact physique/visuel des branches sur les oreilles doit encore être vérifié dans l'interface avec la webcam réelle. Aucune capture caméra n'a été lancée pendant cette intervention.
+
+
+### 2026-12-09 — Compensation de la transformation racine des GLB
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Comparer les géométries de branche séparées à la géométrie combinée d'origine. | Les sommets se superposent à environ 1,8 µm avec les translations de raccord x=±0,060 m, y=0,049 m. |
+| 2 | Revoir le calcul des transformations racines GLB. | Les GLB gardent tous la translation interne y=-0,027 m ; celle-ci s'annule entre les loaders séparés. Le précédent y=0,022 m produisait donc un décalage de 2,7 cm. |
+| 3 | Corriger les offsets des deux branches. | y=0,049 m, sans modifier la pose de la monture avant. |
+| 4 | Valider la régression. | 192 tests desktop réussis, compileall et git diff --check réussis. |
+
+À vérifier après redémarrage IRIS : placement visuel et contact des branches sur les oreilles en vue de profil.

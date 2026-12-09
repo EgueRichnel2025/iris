@@ -147,10 +147,10 @@ def test_split_temples_are_positioned_at_the_front_frames_mechanical_hinges():
     )
 
     assert (hinges["left"].x(), hinges["left"].y(), hinges["left"].z()) == pytest.approx(
-        (4.0, 22.2, -30.0)
+        (4.0, 24.9, -30.0)
     )
     assert (hinges["right"].x(), hinges["right"].y(), hinges["right"].z()) == pytest.approx(
-        (16.0, 22.2, -30.0)
+        (16.0, 24.9, -30.0)
     )
 
 
@@ -165,10 +165,10 @@ def test_split_temples_follow_the_smoothed_front_frame_rotation():
     )
 
     assert (hinges["left"].x(), hinges["left"].y(), hinges["left"].z()) == pytest.approx(
-        (10.0, 22.2, -24.0), abs=1e-5
+        (10.0, 24.9, -24.0), abs=1e-5
     )
     assert (hinges["right"].x(), hinges["right"].y(), hinges["right"].z()) == pytest.approx(
-        (10.0, 22.2, -36.0), abs=1e-5
+        (10.0, 24.9, -36.0), abs=1e-5
     )
 
 

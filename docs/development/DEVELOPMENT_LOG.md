@@ -1511,3 +1511,28 @@ Corriger les branches gauche et droite sans toucher à l'ajustement de la montur
 - Cette correction rétablit d'abord la liaison mécanique entre la monture avant et les branches. Elle ne prétend pas détecter directement les oreilles : le Face Landmarker ne fournit pas de landmarks anatomiques d'oreilles.
 - Aucun démarrage de webcam, enregistrement biométrique ou essai visuel réel n'a été effectué pendant cette intervention.
 - La vérification finale du contact des branches derrière/sur les oreilles doit se faire dans IRIS avec la webcam, sans modifier la monture avant. Si les charnières coïncident désormais mais que les branches ne suivent toujours pas le contour des oreilles, le prochain réglage devra porter sur leur angle ou leur géométrie, à partir d'une observation réelle.
+
+
+## Session 2026-12-09 — Compensation du repère racine des GLB de branches
+
+### Observation utilisateur
+La capture webcam de profil confirme que les branches restent mal placées autour de l'oreille malgré le premier raccordement aux charnières. Le défaut est visible sur la branche qui part du coin extérieur de la monture et ne suit pas correctement la hauteur de la tempe.
+
+### Deuxième diagnostic (correction du diagnostic précédent)
+- Les trois GLB (face avant, branche gauche, branche droite) conservent tous le nœud racine Rectangular acetate glasses avec la translation [0, -0.0270018149, 0].
+- Les géométries des branches séparées ont été re-centrées autour de leur charnière. Une comparaison numérique des sommets de la géométrie de branche avec les sommets correspondants du mesh combiné de la monture montre une correspondance à environ 1,8e-6 m lorsque la branche est translatée de x=±0.060 m, y=0.049 m.
+- Comme chaque RuntimeLoader applique la même translation racine interne, elle s'annule dans le calcul de position relative branche/monture. Le premier correctif utilisait à tort y=0.022 m, comme si la translation racine était déjà compensée. Il laissait donc les branches décalées de 0,027 m (2,7 cm) dans le repère comparé à la monture complète.
+
+### Correction
+- GLB_LEFT_TEMPLE_HINGE_METERS et GLB_RIGHT_TEMPLE_HINGE_METERS utilisent désormais y=0.049 m avec x=±0.060 m.
+- Le code de la vue nomme maintenant ces valeurs hinge_positions et les applique à la pose lissée de la face avant.
+- Aucun changement au binding, à l'échelle, à la rotation ou à la position de la monture avant.
+
+### Validation
+- Tests ciblés test_qt_quick_glasses.py et test_geometry_replay.py : 15 passed.
+- Suite complète desktop : 192 passed.
+- compileall -q iris tests : réussi.
+- git diff --check : réussi.
+
+### Limite
+Cette correction supprime le décalage de 2,7 cm au raccord des branches. Le résultat doit encore être observé sur l'interface webcam après redémarrage ; si les branches ne suivent pas encore le contour de l'oreille, leur angle ou leur géométrie pourra ensuite être ajusté à partir d'une nouvelle capture. Aucun enregistrement géométrique n'a été lancé.
