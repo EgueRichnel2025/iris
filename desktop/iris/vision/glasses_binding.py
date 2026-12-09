@@ -29,6 +29,14 @@ CANONICAL_EYE_SPACING_CM = float(
 GLB_LENS_CENTER_SPACING_METERS = 0.0710009
 # Geometric midpoint of the two lens centers in the GLB's root-local frame.
 GLB_LENS_MIDPOINT_METERS = np.array([0.0, 0.023, 0.0], dtype=np.float64)
+
+# Mechanical hinge pivots in the front model's outer local frame (meters).
+# The front GLB root translates its children by y=-0.027 m; the raw hinge
+# coordinates are y=0.049 m, giving y=0.022 m in the RuntimeLoader frame.
+# The split temple GLBs use each hinge as their scene origin.
+GLB_LEFT_TEMPLE_HINGE_METERS = np.array([-0.060, 0.022, 0.0], dtype=np.float64)
+GLB_RIGHT_TEMPLE_HINGE_METERS = np.array([0.060, 0.022, 0.0], dtype=np.float64)
+
 # Move the lens plane slightly toward the camera from the detected eye surface.
 LENS_CLEARANCE_CM = 0.35
 

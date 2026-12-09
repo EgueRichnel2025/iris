@@ -1481,3 +1481,33 @@ L'instanciation de `MainWindow` échouait car `CameraThread.face_binding_updated
 - Aucune webcam réelle n'a été ouverte, aucune donnée biométrique n'a été capturée et aucune session n'a été créée pendant cette session de développement.
 - Étape suivante : lancer manuellement depuis IRIS une courte session webcam, arrêter depuis l'interface, inspecter `session.json` et `frames.npz`, vérifier `dropped_frames == 0`, puis lancer `compare_geometry_session(..., tolerance=1e-9)`. Garder la première session brève, car le recorder accumule les données en mémoire jusqu'à l'arrêt.
 - Aucune modification des seuils `head_binding.py`, des axes, de la projection, des GLB, des pivots ou des dimensions du modèle de lunettes.
+
+
+## Session 2026-12-09 — Correction de l'ancrage mécanique des branches
+
+### Objectif
+Corriger les branches gauche et droite sans toucher à l'ajustement de la monture avant sur le visage.
+
+### Diagnostic vérifié
+- Le QML charge la monture avant et chaque branche comme trois RuntimeLoader indépendants.
+- Le calcul de pose plaçait jusque-là les deux branches sur les ancres LEFT_TEMPLE et RIGHT_TEMPLE, calculées à partir des landmarks faciaux 127 et 356. Ces points décrivent le contour latéral du visage ; ils ne sont pas les charnières physiques de la monture.
+- Les GLB séparés confirment que la scène de chaque branche est enracinée au nœud de charnière (Left temple hinge pivot / Right temple hinge pivot). Le GLB de la face avant applique une translation de racine de -0,027 m sur Y. Les pivots correspondants, exprimés dans le repère externe du RuntimeLoader, sont donc fixés à (-0,060 ; 0,022 ; 0) m et (+0,060 ; 0,022 ; 0) m.
+
+### Correction
+- Ajout des constantes GLB_LEFT_TEMPLE_HINGE_METERS et GLB_RIGHT_TEMPLE_HINGE_METERS dans vision/glasses_binding.py.
+- Les positions des branches sont désormais calculées depuis la pose lissée de la monture avant : position globale + rotation du pivot local multiplié par l'échelle du modèle.
+- La position des pivots est recalculée à partir de la pose déjà lissée, afin que chaque branche reste exactement attachée à sa charnière pendant les mouvements de tête.
+- Suppression de la dépendance aux landmarks de contour et aux estimations anatomiques d'oreilles pour le placement des branches.
+- Aucun changement apporté au calcul de la position, de la rotation ou de l'échelle de la monture avant.
+
+### Tests et validation
+- Tests ciblés QuickView / rejeu géométrique : 15 passed.
+- Suite complète desktop : 192 passed.
+- Nouveaux tests : pivots gauche/droit, rotation de lacet à 90°, rejet d'échelle invalide et indépendance vis-à-vis des landmarks latéraux du visage.
+- compileall -q iris tests : réussi.
+- git diff --check : réussi.
+
+### Limites et prochaine vérification
+- Cette correction rétablit d'abord la liaison mécanique entre la monture avant et les branches. Elle ne prétend pas détecter directement les oreilles : le Face Landmarker ne fournit pas de landmarks anatomiques d'oreilles.
+- Aucun démarrage de webcam, enregistrement biométrique ou essai visuel réel n'a été effectué pendant cette intervention.
+- La vérification finale du contact des branches derrière/sur les oreilles doit se faire dans IRIS avec la webcam, sans modifier la monture avant. Si les charnières coïncident désormais mais que les branches ne suivent toujours pas le contour des oreilles, le prochain réglage devra porter sur leur angle ou leur géométrie, à partir d'une observation réelle.

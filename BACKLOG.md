@@ -660,3 +660,15 @@ Fichiers modifiés : `desktop/iris/vision/geometry_session.py`, `desktop/tests/t
 | 9 | Vérification de confidentialité dépôt. | `git check-ignore -v desktop/data/sessions/ui-test/frames.npz` confirme que les sessions locales restent exclues de Git. |
 
 Fichiers modifiés : `desktop/iris/camera.py`, `desktop/iris/main_window.py`, `desktop/tests/test_camera_vision.py`, `desktop/tests/test_geometry_frame_routing.py`, ajout `desktop/tests/test_geometry_session_controls.py`. Aucune caméra réelle n'a été ouverte par cette session de développement ; aucun fichier biométrique n'a été créé.
+
+
+### 2026-12-09 — Ajustement mécanique des branches
+
+| # | Action | Résultat |
+| --- | --- | --- |
+| 1 | Remplacer l'ancrage sur les landmarks 127/356 par les pivots des GLB. | Les branches sont positionnées depuis les charnières de la monture avant : x = ±0,060 m, y = 0,022 m dans le repère externe du modèle. |
+| 2 | Calculer les positions à partir de la pose lissée de la face avant. | Chaque branche reste mécaniquement attachée à sa charnière pendant le mouvement de tête. |
+| 3 | Retirer la dépendance aux estimations des côtés du visage/oreilles. | Le placement des branches n'est plus rejeté lorsque les landmarks latéraux sont indisponibles ; le suivi optique de la monture avant reste inchangé. |
+| 4 | Ajouter les tests de pivots et de rotation. | 192 tests desktop réussis ; compileall et git diff --check réussis. |
+
+Limite : l'ancrage mécanique est corrigé par code et testé ; le contact physique/visuel des branches sur les oreilles doit encore être vérifié dans l'interface avec la webcam réelle. Aucune capture caméra n'a été lancée pendant cette intervention.

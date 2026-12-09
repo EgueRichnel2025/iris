@@ -3,8 +3,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from iris.qt_quick_glasses import FacePoseSmoother, compute_smoothed_glasses_pose
-from iris.vision.camera_calibration import CameraProjectionCalibrator
+from iris.qt_quick_glasses import (
+    FacePoseSmoother,
+    compute_glasses_hinge_positions,
+    compute_smoothed_glasses_pose,
+)
+from iris.vision.camera_calibration import CameraProjection, CameraProjectionCalibrator
 from iris.vision.geometry_replay import GeometryReplayProcessor
 from iris.vision.pipeline import FaceVisionPipeline
 
@@ -217,3 +221,24 @@ def test_replay_accepts_frame_id_gaps_but_requires_monotonic_timestamps():
 
     with pytest.raises(ValueError, match="timestamp_ms must increase"):
         processor.process_frame(9, frames[-1][1], *_synthetic_frame(0.8))
+
+
+def test_glasses_hinges_do_not_depend_on_face_contour_or_estimated_ears():
+    landmarks, matrix = _synthetic_frame()
+    landmarks[[127, 356, 234, 454]] = np.nan
+    projection = CameraProjection(FX, FY, CX, CY, WIDTH, HEIGHT, 0.1)
+
+    pose = compute_smoothed_glasses_pose(
+        landmarks, matrix, projection, FacePoseSmoother()
+    )
+
+    assert pose is not None
+    position, rotation, scale, hinge_positions = pose
+    expected = compute_glasses_hinge_positions(position, rotation, scale)
+    for side in ("left", "right"):
+        np.testing.assert_allclose(
+            [hinge_positions[side].x(), hinge_positions[side].y(), hinge_positions[side].z()],
+            [expected[side].x(), expected[side].y(), expected[side].z()],
+            rtol=0.0,
+            atol=1e-9,
+        )

@@ -14,8 +14,11 @@ from iris.vision.face_transform import (
     GLASSES_MODEL_SCALE_PERCENT,
     face_model_anchor_position,
 )
-from iris.vision.glasses_binding import estimate_glasses_binding_pose
-from iris.vision.head_binding import HeadAnchor, build_head_binding
+from iris.vision.glasses_binding import (
+    GLB_LEFT_TEMPLE_HINGE_METERS,
+    GLB_RIGHT_TEMPLE_HINGE_METERS,
+    estimate_glasses_binding_pose,
+)
 
 
 class CameraImageProvider(QQuickImageProvider):
@@ -113,13 +116,11 @@ class FacePoseSmoother:
         self.position = None
         self.rotation = None
         self.scale = None
-        self.temple_positions = None
 
     def reset(self):
         self.position = None
         self.rotation = None
         self.scale = None
-        self.temple_positions = None
 
     def update(self, matrix):
         if matrix is None:
@@ -154,23 +155,16 @@ class FacePoseSmoother:
             self.rotation.normalize()
         return self.position, QQuaternion(self.rotation)
 
-    def update_pose(self, position, rotation_matrix, scale, temple_positions=None):
+    def update_pose(self, position, rotation_matrix, scale):
         target_position = QVector3D(*(float(value) for value in position))
         target_rotation = _quaternion_from_rotation(
             np.asarray(rotation_matrix, dtype=np.float64)
         )
         target_scale = float(scale)
-        targets = None
-        if temple_positions is not None:
-            targets = {
-                name: QVector3D(*(float(value) for value in point))
-                for name, point in temple_positions.items()
-            }
         if self.position is None or self.rotation is None or self.scale is None:
             self.position = target_position
             self.rotation = target_rotation
             self.scale = target_scale
-            self.temple_positions = targets
         else:
             self.position = QVector3D(
                 self.position.x() + self.alpha * (target_position.x() - self.position.x()),
@@ -180,27 +174,42 @@ class FacePoseSmoother:
             self.rotation = QQuaternion.slerp(self.rotation, target_rotation, self.alpha)
             self.rotation.normalize()
             self.scale += self.alpha * (target_scale - self.scale)
-            if targets is not None:
-                if self.temple_positions is None:
-                    self.temple_positions = targets
-                else:
-                    self.temple_positions = {
-                        name: QVector3D(
-                            old.x() + self.alpha * (targets[name].x() - old.x()),
-                            old.y() + self.alpha * (targets[name].y() - old.y()),
-                            old.z() + self.alpha * (targets[name].z() - old.z()),
-                        )
-                        for name, old in self.temple_positions.items()
-                    }
         return (
             QVector3D(self.position),
             QQuaternion(self.rotation),
             float(self.scale),
-            None if self.temple_positions is None else {
-                name: QVector3D(point)
-                for name, point in self.temple_positions.items()
-            },
         )
+
+
+def compute_glasses_hinge_positions(position, rotation, scale_scene_units):
+    """Place each split temple at its mechanical pivot on the front frame.
+
+    The branch GLBs are authored around their hinge origins. Their world
+    positions must therefore be derived from the fitted front-frame pose,
+    not from facial contour landmarks or estimated ear-root locations.
+    """
+    scale = float(scale_scene_units)
+    coordinates = (
+        float(position.x()), float(position.y()), float(position.z()), scale
+    )
+    if not np.isfinite(coordinates).all() or scale <= 0.0:
+        raise ValueError("glasses pose must have finite coordinates and positive scale")
+
+    normalized_rotation = QQuaternion(rotation)
+    if normalized_rotation.isNull():
+        raise ValueError("glasses rotation must be non-zero")
+    normalized_rotation.normalize()
+
+    def transform_hinge(local_position_m):
+        local_offset = QVector3D(
+            *(float(value * scale) for value in local_position_m)
+        )
+        return position + normalized_rotation.rotatedVector(local_offset)
+
+    return {
+        "left": transform_hinge(GLB_LEFT_TEMPLE_HINGE_METERS),
+        "right": transform_hinge(GLB_RIGHT_TEMPLE_HINGE_METERS),
+    }
 
 
 def compute_smoothed_glasses_pose(landmarks, matrix, projection, smoother):
@@ -215,20 +224,18 @@ def compute_smoothed_glasses_pose(landmarks, matrix, projection, smoother):
         return None
 
     binding = estimate_glasses_binding_pose(landmarks, matrix, projection)
-    head_binding = build_head_binding(landmarks, matrix, projection)
-    if binding is None or head_binding is None:
+    if binding is None:
         return None
 
-    temple_positions = {
-        "left": head_binding.anchor(HeadAnchor.LEFT_TEMPLE),
-        "right": head_binding.anchor(HeadAnchor.RIGHT_TEMPLE),
-    }
-    return smoother.update_pose(
+    position, rotation, scale = smoother.update_pose(
         binding.position_cm,
         binding.rotation,
         binding.scale_scene_units,
-        temple_positions,
     )
+    # Compute the pivots from the *smoothed* front-frame pose. This guarantees
+    # the branch roots remain mechanically attached while the face moves.
+    hinge_positions = compute_glasses_hinge_positions(position, rotation, scale)
+    return position, rotation, scale, hinge_positions
 
 
 class GlassesQuickView(QQuickWidget):

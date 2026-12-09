@@ -134,3 +134,50 @@ def test_live_glasses_binding_returns_exact_displayed_pose_reference(monkeypatch
     assert reference.scale_scene_units == 88.0
     assert reference.projection is projection
     assert view.root.properties["hasFace"] is True
+
+
+def test_split_temples_are_positioned_at_the_front_frames_mechanical_hinges():
+    from PySide6.QtGui import QQuaternion, QVector3D
+
+    from iris.qt_quick_glasses import compute_glasses_hinge_positions
+
+    frame_position = QVector3D(10.0, 20.0, -30.0)
+    hinges = compute_glasses_hinge_positions(
+        frame_position, QQuaternion(1.0, 0.0, 0.0, 0.0), 100.0
+    )
+
+    assert (hinges["left"].x(), hinges["left"].y(), hinges["left"].z()) == pytest.approx(
+        (4.0, 22.2, -30.0)
+    )
+    assert (hinges["right"].x(), hinges["right"].y(), hinges["right"].z()) == pytest.approx(
+        (16.0, 22.2, -30.0)
+    )
+
+
+def test_split_temples_follow_the_smoothed_front_frame_rotation():
+    from PySide6.QtGui import QQuaternion, QVector3D
+
+    from iris.qt_quick_glasses import compute_glasses_hinge_positions
+
+    yaw_90 = QQuaternion.fromAxisAndAngle(QVector3D(0.0, 1.0, 0.0), 90.0)
+    hinges = compute_glasses_hinge_positions(
+        QVector3D(10.0, 20.0, -30.0), yaw_90, 100.0
+    )
+
+    assert (hinges["left"].x(), hinges["left"].y(), hinges["left"].z()) == pytest.approx(
+        (10.0, 22.2, -24.0), abs=1e-5
+    )
+    assert (hinges["right"].x(), hinges["right"].y(), hinges["right"].z()) == pytest.approx(
+        (10.0, 22.2, -36.0), abs=1e-5
+    )
+
+
+def test_split_temple_hinge_positions_reject_non_positive_scale():
+    from PySide6.QtGui import QQuaternion, QVector3D
+
+    from iris.qt_quick_glasses import compute_glasses_hinge_positions
+
+    with pytest.raises(ValueError, match="positive scale"):
+        compute_glasses_hinge_positions(
+            QVector3D(), QQuaternion(1.0, 0.0, 0.0, 0.0), 0.0
+        )
