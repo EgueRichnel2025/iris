@@ -1,7 +1,7 @@
-"""Initial head-relative fit for the IRIS baseball-cap GLB accessory.
+"""Head-relative fit for the IRIS baseball-cap GLB accessory.
 
-The ratios below are a first geometric fit. They must be validated against
-live frontal and profile camera views before the cap is treated as finished.
+The cap is scaled from the observed upper-face width, centered on the
+canonical facial midline, and seated behind the forehead using live landmarks.
 """
 from __future__ import annotations
 
@@ -21,9 +21,9 @@ CAP_MODEL_WIDTH_M = 1.2182261944
 class CapBindingConfig:
     """Head coverage and seating ratios relative to observed upper-face width."""
 
-    target_width_ratio: float = 1.45
-    root_lift_ratio: float = 0.82
-    root_rearward_ratio: float = 0.72
+    target_width_ratio: float = 1.62
+    root_lift_ratio: float = 0.68
+    root_rearward_ratio: float = 0.80
 
     def __post_init__(self) -> None:
         ratios = (
@@ -72,11 +72,15 @@ def estimate_cap_binding_pose(
         return None
 
     head_center = head.anchor(HeadAnchor.HEAD_CENTER, space="local")
-    local_root = head_center + np.array(
+    # The midpoint of landmarks 127/356 is useful for estimating vertical and
+    # posterior seating, but it can drift laterally with hair, occlusion or
+    # asymmetric landmark fitting. Keep the cap root on the canonical face
+    # midline (local X=0) so it stays centered between the eyes and nose.
+    local_root = np.array(
         (
             0.0,
-            width_cm * config.root_lift_ratio,
-            -width_cm * config.root_rearward_ratio,
+            head_center[1] + width_cm * config.root_lift_ratio,
+            head_center[2] - width_cm * config.root_rearward_ratio,
         ),
         dtype=np.float64,
     )

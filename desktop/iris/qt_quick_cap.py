@@ -75,6 +75,7 @@ class CapQuickView(QQuickWidget):
 
         pose = estimate_cap_binding_pose(landmarks, matrix, projection)
         if pose is None:
+            self._pose_smoother.reset()
             root.setProperty("hasFace", False)
             return None
 

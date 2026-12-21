@@ -1783,3 +1783,28 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Étapes `Install Qt runtime libraries`, `Install desktop dependencies` et `Run tests` : toutes réussies.
 - Pytest : 213 tests collectés, 213 passed en 2.01 s.
 - Aucun test n'a été ignoré ; le test de l'adaptateur de matrice VTK reste couvert par un double unitaire, sans installer VTK dans l'environnement du projet.
+
+
+## Session 2026-12-21 — Recalage visuel de IRIS Cap sur webcam réelle
+
+### Diagnostic du rendu réel
+- Capture effectuée depuis `CapQuickView.grabFramebuffer()` avec la webcam active, le modèle GLB réel et une pose MediaPipe mesurée sur cette frame.
+- Le modèle se charge (`RuntimeLoader.Success`), le suivi fournit une pose (`hasFace=True`) et le rendu 3D est bien composé sur l'image caméra.
+- Le rendu courant était trop étroit et présentait un décalage latéral : le milieu des landmarks 127/356 dérivait d'environ 2 cm par rapport à l'axe médian du visage sur la frame observée.
+- Comparaison contrôlée de trois configurations sur la même frame : `1.45/0.82/0.72` (courant), `1.62/0.68/0.80` et `1.68/0.66/0.84`. La variante `1.62/0.68/0.80` offre une couverture plus adaptée sans descendre autant que la variante la plus large.
+
+### Correction appliquée
+- Ratio de largeur : `1.45` → `1.62`.
+- Assise verticale : `0.82` → `0.68` (centre du modèle abaissé).
+- Recul : `0.72` → `0.80` pour ramener la calotte vers le crâne.
+- Centre latéral du root fixé à `X=0` dans le repère canonique du visage ; les landmarks 127/356 ne déterminent plus le X de la casquette, uniquement son assise verticale et postérieure.
+- Aucun changement au filtre lunettes, au modèle GLB ou au pipeline caméra.
+
+### Validation
+- Rendu comparatif obtenu sur une vraie frame webcam et le vrai GLB via Qt Quick 3D.
+- Tests ciblés cap binding + vue Qt Quick : 10 passed.
+- Suite complète desktop locale : 215 passed.
+- `compileall` et `git diff --check` : réussis.
+- Une seconde comparaison webcam après recentrage confirme que le défaut `1.62/0.68/0.80` reste équilibré ; `1.68/0.66/0.84` abaisse trop la visière.
+- Le lissage est réinitialisé lorsqu’un paquet de suivi ne fournit pas de pose valide, afin de ne pas réutiliser une ancienne position après réacquisition.
+- La couverture de profil et les grandes rotations restent à valider sur des vues webcam de profil.
