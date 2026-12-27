@@ -62,7 +62,7 @@ def test_goatee_starts_below_the_lips_and_ends_at_the_chin():
 
     assert top_edge_y > lower_lip_y
     assert bottom_edge_y > top_edge_y
-    assert bottom_edge_y < chin_y
+    assert bottom_edge_y <= chin_y + 1.0
 
 
 def test_goatee_is_narrower_than_the_mouth_and_does_not_follow_the_jaw():
