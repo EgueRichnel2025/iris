@@ -23,7 +23,7 @@ The active native application for real-time camera filters and facial effects.
 - Live camera preview powered by OpenCV.
 - Real-time image effects: Original, Warm, Cool, Noir, Vivid and Soft Focus.
 - Camera pause and restart controls with an FPS display.
-- Visitor-facing filter carousel with a simple Photo / Video capture workflow.
+- A prominent glasses filter badge integrated into the live-preview header, with a simple Photo / Video capture workflow.
 - Local photo capture (JPG) and video recording (MP4) in the user's `Pictures/IRIS` folder, including the rendered glasses overlay preview.
 - A local capture confirmation with a preview and direct access to the capture folder.
 - Camera frames are processed on the device.
@@ -87,3 +87,8 @@ A Linux bundle has been generated and smoke-tested. Its current size is larger t
 ## Filtre visiteur actif
 
 Le carrousel visiteur expose uniquement le filtre **Lunettes**. Les anciens effets décoratifs (Golden, Cool, Noir, Vivid, Soft focus et Naturel) ne sont plus proposés dans l'interface.
+
+
+## Visiteur — filtre Lunettes
+
+Le filtre Lunettes 3D est l'unique effet visiteur actif. Son badge illustré est placé dans l'en-tête de l'aperçu en direct ; aucun carrousel vide ou bandeau de filtres n'est affiché sous la caméra.

@@ -1825,3 +1825,12 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Le seul filtre sélectionnable au lancement est désormais Lunettes ; le moteur de rendu 3D des lunettes est conservé.
 - Test d'interface ajusté pour garantir un seul bouton compact et la sélection initiale des lunettes.
 - Les effets internes non exposés restent disponibles dans le pipeline caméra, sans entrée dans l'interface visiteur.
+
+
+## Session 2026-12-27 — Refonte de la présentation du filtre Lunettes
+
+- Suppression de la barre de filtres inférieure devenue inutile puisqu'un seul filtre est proposé.
+- Remplacement de la petite tuile générique par un badge horizontal plus lisible dans l'en-tête supérieur de l'aperçu caméra.
+- Création d'un pictogramme de lunettes dessiné vectoriellement, accompagné du libellé « LUNETTES 3D » et de l'état « FILTRE ACTIF ».
+- Texte d'introduction adapté à l'expérience actuelle, sans promettre plusieurs filtres.
+- Tests d'interface mis à jour pour vérifier la taille, la position et la visibilité du badge.
