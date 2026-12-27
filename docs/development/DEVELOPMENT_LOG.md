@@ -1808,3 +1808,12 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Une seconde comparaison webcam après recentrage confirme que le défaut `1.62/0.68/0.80` reste équilibré ; `1.68/0.66/0.84` abaisse trop la visière.
 - Le lissage est réinitialisé lorsqu’un paquet de suivi ne fournit pas de pose valide, afin de ne pas réutiliser une ancienne position après réacquisition.
 - La couverture de profil et les grandes rotations restent à valider sur des vues webcam de profil.
+
+
+## Session 2026-12-27 — Retrait complet de IRIS Cap
+
+- Retrait du filtre Casquette du carrousel visiteur ; IRIS conserve Lunettes et les effets d'image.
+- Suppression du routage vidéo, landmarks, projection caméra et capture framebuffer propre à la casquette.
+- Suppression des modules Python de liaison/rendu, du QML, des tests dédiés et du modèle GLB de baseball cap.
+- Mise à jour du test du carrousel (7 filtres) et de la documentation active pour ne décrire que le rendu de lunettes.
+- Les sections précédentes de ce journal sont conservées comme historique des itérations, pas comme fonctionnalités actives.
