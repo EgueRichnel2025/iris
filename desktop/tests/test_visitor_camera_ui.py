@@ -114,7 +114,8 @@ def test_visitor_interface_hides_internal_geometry_tools(window_factory):
     assert window.geometry_tools.isHidden()
     assert not hasattr(window, "filter_list")
     assert not hasattr(window, "accessory_list")
-    assert len(window._filter_buttons) == len(window._filter_catalog)
+    assert window._active_filter_id == "glasses"
+    assert window.active_filter_badge.parentWidget() is window.preview_panel
     assert "landmarks faciaux bruts" in window.geometry_tools.findChildren(
         main_window_module.QLabel
     )[-1].text()
@@ -128,7 +129,7 @@ def test_only_glasses_filter_is_available_to_visitors(window_factory):
     assert camera.effects[-1] == "original"
     assert camera.accessories[-1] == "glasses"
     assert window.camera_stack.currentWidget() is window.glasses_view
-    assert window.preview_status_label.text() == "LUNETTES"
+    assert window.preview_status_label.text() == "LUNETTES 3D"
     assert window.glasses_view.enabled_values[-1] is True
 
 
@@ -175,14 +176,17 @@ def test_video_capture_records_and_reopens_an_mp4_preview(window_factory, tmp_pa
     assert window._video_writer is None
 
 
-def test_filter_carousel_uses_compact_uniform_tiles(window_factory):
+def test_glasses_badge_is_prominent_in_the_preview_header(window_factory):
     window, _camera = window_factory()
     window.resize(1280, 820)
     window.show()
     QApplication.processEvents()
 
-    assert len(window._filter_buttons) == 1
-    assert all(button.width() <= 70 for button in window._filter_buttons)
-    assert all(button.height() <= 60 for button in window._filter_buttons)
-    assert [button.text() for button in window._filter_buttons] == ["Lunettes"]
-    assert window._active_filter_id == "glasses"
+    assert window.active_filter_badge.isVisible()
+    assert window.active_filter_badge.height() == 52
+    assert window.active_filter_badge.parentWidget() is window.preview_panel
+    assert window.glasses_icon.pixmap() is not None
+    assert window.glasses_icon.pixmap().width() == 42
+    assert window.active_filter_title.text() == "LUNETTES 3D"
+    assert window.active_filter_caption.text() == "FILTRE ACTIF"
+    assert window.findChild(main_window_module.QFrame, "filterDock") is None

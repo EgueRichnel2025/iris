@@ -8,8 +8,8 @@ import time
 
 import cv2
 import numpy as np
-from PySide6.QtCore import QCoreApplication, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtCore import QCoreApplication, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -17,10 +17,8 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QPushButton,
-    QScrollArea,
     QSizePolicy,
     QStackedWidget,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -59,10 +57,6 @@ class MainWindow(QMainWindow):
         self._video_timer = QTimer(self)
         self._video_timer.setInterval(40)
         self._video_timer.timeout.connect(self._record_video_frame)
-        self._filter_buttons: list[QToolButton] = []
-        self._filter_catalog = (
-            ("glasses", "Lunettes", "Monture rectangulaire", "original", "glasses", "✦"),
-        )
 
         self._build_interface()
         self.camera.image_ready.connect(self._show_frame)
@@ -129,19 +123,14 @@ class MainWindow(QMainWindow):
             }
             QPushButton#captureButton:hover { background: #A0F0DB; border-color: #FFFFFF; }
             QPushButton#captureButton[recording="true"] { background: #FF7897; color: #35121D; border-color: #FFE5EB; }
-            QFrame#filterDock { background: transparent; border: 0; }
-            QToolButton#filterCard {
-                min-width: 64px; max-width: 64px; min-height: 54px; max-height: 54px;
-                padding: 1px; border-radius: 12px; background: transparent;
-                border: 1px solid transparent; color: #94A8AF;
-                font-size: 9px; font-weight: 650;
+            QFrame#activeFilterBadge {
+                background: #142A2D; border: 1px solid #3A6861; border-radius: 14px;
             }
-            QToolButton#filterCard:hover { background: #14242D; border-color: #304651; color: #E6F5F2; }
-            QToolButton#filterCard:checked { background: #17302F; border: 1px solid #66CDB7; color: #DFFFF6; }
-            QScrollArea { border: 0; background: transparent; }
-            QScrollBar:horizontal { height: 5px; background: transparent; margin: 2px 8px 0 8px; }
-            QScrollBar::handle:horizontal { background: #38535D; border-radius: 2px; min-width: 30px; }
-            QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
+            QLabel#glassesIcon {
+                background: #1D3C3D; border: 1px solid #315A56; border-radius: 10px;
+            }
+            QLabel#activeFilterTitle { color: #E2FFF7; font-size: 11px; font-weight: 850; letter-spacing: 1px; }
+            QLabel#activeFilterCaption { color: #83CDBB; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
         """)
 
         self.setMinimumSize(1000, 690)
@@ -190,9 +179,9 @@ class MainWindow(QMainWindow):
         intro = QHBoxLayout()
         title_box = QVBoxLayout()
         title_box.setSpacing(4)
-        page_title = QLabel("Essaie un nouveau look.")
+        page_title = QLabel("Ton aperçu IRIS.")
         page_title.setObjectName("pageTitle")
-        subtitle = QLabel("Choisis un filtre, regarde le résultat et capture ton moment.")
+        subtitle = QLabel("Les lunettes 3D sont actives. Place ton visage face à la caméra et capture ton moment.")
         subtitle.setObjectName("subtitle")
         title_box.addWidget(page_title)
         title_box.addWidget(subtitle)
@@ -207,6 +196,7 @@ class MainWindow(QMainWindow):
         content_row.setSpacing(18)
         preview_panel = QFrame()
         preview_panel.setObjectName("previewPanel")
+        self.preview_panel = preview_panel
         preview_layout = QVBoxLayout(preview_panel)
         preview_layout.setContentsMargins(10, 10, 10, 10)
         preview_layout.setSpacing(8)
@@ -215,9 +205,46 @@ class MainWindow(QMainWindow):
         preview_eyebrow.setObjectName("previewEyebrow")
         preview_header.addWidget(preview_eyebrow)
         preview_header.addStretch(1)
-        self.preview_status_label = QLabel("LUNETTES IRIS")
-        self.preview_status_label.setObjectName("previewEyebrow")
-        preview_header.addWidget(self.preview_status_label)
+        self.active_filter_badge = QFrame(preview_panel)
+        self.active_filter_badge.setObjectName("activeFilterBadge")
+        self.active_filter_badge.setFixedHeight(52)
+        badge_layout = QHBoxLayout(self.active_filter_badge)
+        badge_layout.setContentsMargins(8, 6, 13, 6)
+        badge_layout.setSpacing(10)
+
+        glasses_icon = QPixmap(42, 30)
+        glasses_icon.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(glasses_icon)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(
+            QColor("#8DE6D2"), 2.6, Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin,
+        ))
+        painter.drawRoundedRect(3, 8, 14, 12, 4, 4)
+        painter.drawRoundedRect(25, 8, 14, 12, 4, 4)
+        painter.drawLine(17, 12, 25, 12)
+        painter.drawLine(3, 10, 1, 7)
+        painter.drawLine(39, 10, 41, 7)
+        painter.end()
+
+        self.glasses_icon = QLabel()
+        self.glasses_icon.setObjectName("glassesIcon")
+        self.glasses_icon.setFixedSize(46, 38)
+        self.glasses_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.glasses_icon.setPixmap(glasses_icon)
+        badge_layout.addWidget(self.glasses_icon)
+
+        badge_text = QVBoxLayout()
+        badge_text.setSpacing(3)
+        self.active_filter_title = QLabel("LUNETTES 3D")
+        self.active_filter_title.setObjectName("activeFilterTitle")
+        self.active_filter_caption = QLabel("FILTRE ACTIF")
+        self.active_filter_caption.setObjectName("activeFilterCaption")
+        badge_text.addWidget(self.active_filter_title)
+        badge_text.addWidget(self.active_filter_caption)
+        badge_layout.addLayout(badge_text)
+        preview_header.addWidget(self.active_filter_badge, alignment=Qt.AlignmentFlag.AlignVCenter)
+        self.preview_status_label = self.active_filter_title
         preview_layout.addLayout(preview_header)
 
         self.camera_stack = QStackedWidget()
@@ -285,60 +312,6 @@ class MainWindow(QMainWindow):
         content_row.addWidget(capture_panel)
         body_layout.addLayout(content_row, 1)
 
-        filter_dock = QFrame()
-        filter_dock.setObjectName("filterDock")
-        filter_dock_layout = QVBoxLayout(filter_dock)
-        filter_dock_layout.setContentsMargins(0, 2, 0, 0)
-        filter_dock_layout.setSpacing(2)
-
-        dock_header = QHBoxLayout()
-        dock_header.addStretch(1)
-        dock_title = QLabel("FILTRES")
-        dock_title.setObjectName("panelEyebrow")
-        dock_header.addWidget(dock_title)
-        dock_header.addStretch(1)
-        self.filter_count_label = QLabel("")
-        self.filter_count_label.setObjectName("privacyNote")
-        self.filter_count_label.hide()
-        dock_header.addWidget(self.filter_count_label)
-        filter_dock_layout.addLayout(dock_header)
-
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setFixedHeight(64)
-        scroll.viewport().setStyleSheet("background: transparent; border: 0;")
-        cards_host = QWidget()
-        cards_layout = QHBoxLayout(cards_host)
-        cards_layout.setContentsMargins(2, 0, 2, 0)
-        cards_layout.setSpacing(7)
-        cards_layout.addStretch(1)
-        for filter_id, label, _subtitle_text, _effect, _accessory, glyph in self._filter_catalog:
-            icon_image = QPixmap(28, 28)
-            icon_image.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(icon_image)
-            painter.setPen(QColor("#A9DED2"))
-            painter.setFont(QFont("DejaVu Sans", 16, QFont.Weight.DemiBold))
-            painter.drawText(icon_image.rect(), Qt.AlignmentFlag.AlignCenter, glyph)
-            painter.end()
-
-            button = QToolButton()
-            button.setObjectName("filterCard")
-            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-            button.setIcon(QIcon(icon_image))
-            button.setIconSize(QSize(22, 22))
-            button.setText(label)
-            button.setFixedSize(64, 54)
-            button.setCheckable(True)
-            button.setChecked(filter_id == "glasses")
-            button.clicked.connect(lambda _checked=False, selected_id=filter_id: self._select_filter(selected_id))
-            self._filter_buttons.append(button)
-            cards_layout.addWidget(button)
-        cards_layout.addStretch(1)
-        scroll.setWidget(cards_host)
-        filter_dock_layout.addWidget(scroll)
-        body_layout.addWidget(filter_dock)
         outer.addWidget(body, 1)
         self.setCentralWidget(shell)
 
@@ -365,29 +338,20 @@ class MainWindow(QMainWindow):
         self._update_geometry_recording_controls()
 
     def _select_filter(self, filter_id: str) -> None:
-        """Apply one visitor-facing look (camera effect or 3D accessory)."""
-        selected = next((item for item in self._filter_catalog if item[0] == filter_id), None)
-        if selected is None:
-            return
-        _key, label, _subtitle, effect, accessory, _icon = selected
-        self.camera.set_effect(effect)
-        self.camera.set_accessory(accessory)
+        """Keep the only visitor-facing look active: the live 3D glasses."""
+        # Ignore stale IDs sent by older UI state; the glasses are the only
+        # supported visitor filter until another finished effect is added.
+        self.camera.set_effect("original")
+        self.camera.set_accessory("glasses")
 
         active_view = self.camera_view
-        if filter_id == "glasses" and self.glasses_view is not None:
+        if self.glasses_view is not None:
             self.glasses_view.set_glasses_enabled(True)
             active_view = self.glasses_view
-        if self.glasses_view is not None and active_view is not self.glasses_view:
-            self.glasses_view.set_glasses_enabled(False)
         self.camera_stack.setCurrentWidget(active_view)
-        self.preview_status_label.setText(label.upper())
-        self._active_filter_id = filter_id
-        for button, item in zip(self._filter_buttons, self._filter_catalog):
-            active = item[0] == filter_id
-            button.setChecked(active)
-            button.setProperty("selected", active)
-            button.style().unpolish(button)
-            button.style().polish(button)
+        self.active_filter_title.setText("LUNETTES 3D")
+        self.active_filter_caption.setText("FILTRE ACTIF")
+        self._active_filter_id = "glasses"
 
     def _show_video_frame(self, frame: object) -> None:
         active_view = self.camera_stack.currentWidget()
