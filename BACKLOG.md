@@ -61,7 +61,7 @@ L'application de référence est la version native Python située dans `desktop/
 - [ ] Calibrer projection, axes, pivot et échelle sur un visage réel ; valider en mouvement.
 
 ### P2 — Déformations faciales
-- [ ] Construire un maillage facial exploitable pour le warping.
+- [x] Construire une première topologie faciale 2D réutilisable pour le warping (triangulation de référence, indices stables entre les frames).
 - [ ] Implémenter les déformations de bouche sur une région complète, pas sur un seul landmark.
 - [ ] Implémenter les déformations de tête/visage : agrandir, réduire, élargir, rétrécir et squash/stretch.
 - [ ] Éviter les trous, déchirures et déformations cumulatives d'une frame à l'autre.

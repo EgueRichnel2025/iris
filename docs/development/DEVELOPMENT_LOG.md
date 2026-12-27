@@ -1900,3 +1900,24 @@ Aucun push ni pull request effectué. Les trois commits restent sur la branche l
 - `desktop/tests/test_camera_vision.py`
 - `desktop/tests/test_visitor_camera_ui.py`
 - `README.md`, `desktop/README.md`
+
+
+## Session 2026-12-28 — Première topologie de maillage facial pour le warping
+
+### Implémentation
+- Ajout de desktop/iris/vision/face_mesh.py.
+- build_face_mesh_topology construit une triangulation de Delaunay depuis les repères d'une frame de référence avec OpenCV Subdiv2D.
+- La topologie conserve les indices des landmarks et peut être reprojetée sur les frames suivantes sans recalculer la connectivité.
+- Validation des dimensions, coordonnées finies, doublons, triangles dégénérés et indices ; les triangles sont conservés en lecture seule.
+- Cette première topologie est une triangulation Delaunay construite depuis les points observés. Elle n'est pas présentée comme la connectivité canonique FACEMESH_TESSELATION de MediaPipe.
+
+### Validation
+- Nouveau fichier desktop/tests/test_face_mesh.py : 4 passed.
+- Compilation ciblée : compileall réussi.
+- git diff --check : réussi.
+- Une tentative de suite complète n'a pas rendu de résultat exploitable : un processus linker enfant est resté bloqué pendant la collecte/exécution. La suite complète n'est donc pas déclarée validée ; les processus lancés pour cette tentative ont été arrêtés.
+
+### Limites et suite
+- Le maillage n'est pas encore connecté au pipeline caméra ni à l'interface.
+- Aucun warping n'est appliqué pour le moment ; aucun visage réel ni aucune session biométrique n'ont été enregistrés.
+- Prochaine étape : définir le warping affine par triangle sur une région contrôlée, avec conservation stricte des pixels extérieurs et tests synthétiques anti-trous/anti-déchirures.
