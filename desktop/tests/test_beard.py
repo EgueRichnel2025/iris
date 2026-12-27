@@ -1,0 +1,79 @@
+import numpy as np
+import pytest
+
+from iris.vision.beard import BeardStyle, draw_beard
+
+
+def face_landmarks():
+    points = np.full((478, 3), 0.5, dtype=np.float32)
+    jaw = {
+        234: (0.18, 0.52), 93: (0.22, 0.61), 132: (0.27, 0.69),
+        58: (0.31, 0.74), 172: (0.36, 0.78), 136: (0.41, 0.82),
+        150: (0.45, 0.85), 149: (0.48, 0.88), 176: (0.49, 0.90),
+        148: (0.495, 0.91), 152: (0.50, 0.92), 377: (0.505, 0.91),
+        400: (0.51, 0.90), 378: (0.52, 0.88), 379: (0.55, 0.85),
+        365: (0.59, 0.82), 397: (0.64, 0.78), 288: (0.69, 0.74),
+        361: (0.73, 0.69), 323: (0.78, 0.61), 454: (0.82, 0.52),
+    }
+    mouth = {
+        61: (0.40, 0.67), 146: (0.42, 0.69), 91: (0.45, 0.70),
+        181: (0.48, 0.705), 84: (0.50, 0.705), 17: (0.52, 0.705),
+        314: (0.54, 0.705), 405: (0.57, 0.70), 321: (0.60, 0.69),
+        375: (0.62, 0.67), 291: (0.60, 0.67),
+    }
+    upper_lip = {
+        185: (0.42, 0.65), 40: (0.44, 0.642), 39: (0.46, 0.64),
+        37: (0.48, 0.638), 0: (0.50, 0.638), 267: (0.52, 0.638),
+        269: (0.54, 0.64), 270: (0.56, 0.642), 409: (0.58, 0.65),
+    }
+    for index, position in {**jaw, **mouth, **upper_lip}.items():
+        points[index, :2] = position
+    return points
+
+
+def test_beard_follows_jaw_and_moustache_without_mutating_source():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    source = frame.copy()
+
+    output = draw_beard(frame, face_landmarks())
+
+    assert output.shape == frame.shape
+    assert output.dtype == np.uint8
+    assert not np.array_equal(output, source)
+    np.testing.assert_array_equal(frame, source)
+    # Forehead remains clear while the chin receives the beard overlay.
+    np.testing.assert_array_equal(output[70, 160], source[70, 160])
+    assert not np.array_equal(output[210, 160], source[210, 160])
+    # Lip movement area is cut out of the beard mask.
+    np.testing.assert_array_equal(output[168, 160], source[168, 160])
+
+
+def test_beard_returns_a_copy_when_no_face_is_detected():
+    frame = np.zeros((120, 160, 3), dtype=np.uint8)
+
+    output = draw_beard(frame, np.full((478, 3), 0.5, dtype=np.float32))
+
+    assert output is not frame
+    np.testing.assert_array_equal(output, frame)
+
+
+def test_beard_rejects_incomplete_or_non_finite_landmarks():
+    frame = np.zeros((120, 160, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="455"):
+        draw_beard(frame, np.zeros((400, 3), dtype=np.float32))
+
+    landmarks = face_landmarks()
+    landmarks[234, 0] = np.nan
+    with pytest.raises(ValueError, match="finite"):
+        draw_beard(frame, landmarks)
+
+
+def test_beard_style_validates_opacity_and_color():
+    frame = np.zeros((240, 320, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match="opacity"):
+        draw_beard(frame, face_landmarks(), style=BeardStyle(opacity=1.5))
+
+    with pytest.raises(ValueError, match="BGR"):
+        draw_beard(frame, face_landmarks(), style=BeardStyle(color=(1, 2, 300)))
