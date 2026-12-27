@@ -20,18 +20,15 @@ The active native application for real-time camera filters and facial effects.
 ## Current features
 
 - Native desktop interface built with PySide6.
-- Live camera preview powered by OpenCV.
-- Real-time image effects: Original, Warm, Cool, Noir, Vivid and Soft Focus.
-- Camera pause and restart controls with an FPS display.
-- A prominent glasses filter badge integrated into the live-preview header, with a simple Photo / Video capture workflow.
-- Local photo capture (JPG) and video recording (MP4) in the user's `Pictures/IRIS` folder, including the rendered glasses overlay preview.
-- A local capture confirmation with a preview and direct access to the capture folder.
+- A large live camera preview with a centered filter strip beneath it.
+- Light visual theme; the visitor screen has no header, side panel, capture toolbar or status dashboard.
+- Filter choices displayed: Net, Barbe, Lunettes, Chaud, Froid, N&B and Éclat.
+- Filter buttons currently provide selection feedback only; effect implementation and wiring are a separate next step.
 - Camera frames are processed on the device.
 - Real-time face detection with a 478-point facial landmark overlay.
 - Temporal EMA smoothing to reduce landmark jitter.
-- Face detection runs in the camera thread; the UI only displays its status.
-- Live head orientation estimate (yaw, pitch and roll) displayed separately from the camera status.
-- Rectangular acetate glasses rendered through Qt Quick 3D and composited over the live camera feed.
+- Face detection runs in the camera thread.
+- Rectangular acetate glasses are rendered through Qt Quick 3D when that effect is connected to the visitor interface.
 
 ## Run from source
 
@@ -84,11 +81,8 @@ A Linux bundle has been generated and smoke-tested. Its current size is larger t
 - [Development log](../docs/development/DEVELOPMENT_LOG.md)
 
 
-## Filtre visiteur actif
+## Interface visiteur — première étape
 
-Le carrousel visiteur expose uniquement le filtre **Lunettes**. Les anciens effets décoratifs (Golden, Cool, Noir, Vivid, Soft focus et Naturel) ne sont plus proposés dans l'interface.
+L'écran visiteur est volontairement réduit à deux éléments : l'aperçu caméra en grand et une rangée de filtres centrée en bas, sur un fond clair.
 
-
-## Visiteur — filtre Lunettes
-
-Le filtre Lunettes 3D est l'unique effet visiteur actif. Son badge illustré est placé dans l'en-tête de l'aperçu en direct ; aucun carrousel vide ou bandeau de filtres n'est affiché sous la caméra.
+Les choix affichés sont **Net**, **Barbe**, **Lunettes**, **Chaud**, **Froid**, **N&B** et **Éclat**. À cette étape, cliquer sur un filtre change uniquement son état visuel de sélection. Les effets, notamment la barbe, ne sont pas encore implémentés ou reliés aux boutons.

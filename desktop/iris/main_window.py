@@ -9,7 +9,7 @@ import time
 import cv2
 import numpy as np
 from PySide6.QtCore import QCoreApplication, Qt, QTimer, QUrl
-from PySide6.QtGui import QColor, QDesktopServices, QImage, QPainter, QPen, QPixmap
+from PySide6.QtGui import QDesktopServices, QImage, QPixmap
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -74,284 +74,188 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(450, self.camera.start)
 
     def _build_interface(self) -> None:
-        """Build the visitor-facing camera, filter and capture experience."""
+        """Build a minimal, light camera preview with filter choices below it."""
         self.setStyleSheet("""
-            QMainWindow {
-                background: #091018;
-            }
-            QWidget {
-                color: #EDF5F5;
+            QMainWindow, QWidget#irisRoot {
+                background: #F3F6F4;
+                color: #25342D;
                 font-family: 'Inter', 'DM Sans', 'DejaVu Sans', sans-serif;
             }
-            QLabel { background: transparent; }
-            QFrame#topBar { background: #0B141D; border-bottom: 1px solid #253742; }
-            QLabel#brand { color: #F1FAF8; font-size: 25px; font-weight: 900; letter-spacing: 2px; }
-            QLabel#tagline { color: #718891; font-size: 9px; font-weight: 700; letter-spacing: 2px; }
-            QLabel#pageTitle { color: #F0F7F6; font-size: 25px; font-weight: 800; }
-            QLabel#subtitle { color: #8DA1AA; font-size: 11px; }
-            QLabel#status {
-                color: #A9EAD8; background: #122A2B; border: 1px solid #2B5550;
-                border-radius: 12px; padding: 8px 12px; font-size: 9px;
-                font-weight: 800; letter-spacing: 1px;
+            QLabel { background: transparent; color: #34443D; }
+            QFrame#cameraPanel {
+                background: #FFFFFF;
+                border: 1px solid #DFE7E2;
+                border-radius: 20px;
             }
-            QLabel#visionStatus { color: #A9C5C5; font-size: 9px; font-weight: 700; }
-            QFrame#previewPanel {
-                background: #101B25; border: 1px solid #2A3E49; border-radius: 21px;
+            QLabel#cameraView {
+                background: #EEF2EF;
+                border: 0;
+                border-radius: 14px;
+                color: #65736C;
+                font-size: 15px;
             }
-            QLabel#previewEyebrow { color: #88A0A8; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
-            QLabel#cameraView { background: #111A24; border: 0; border-radius: 15px; color: #9BAEB4; font-size: 13px; }
-            QFrame#capturePanel { background: #111D27; border: 1px solid #2A3E49; border-radius: 21px; }
-            QLabel#panelEyebrow { color: #78909A; font-size: 9px; font-weight: 800; letter-spacing: 1.4px; }
-            QLabel#captureCaption { color: #9BAFB5; font-size: 10px; }
-            QLabel#privacyNote { color: #6D828B; font-size: 9px; }
-            QPushButton {
-                border: 1px solid #344A55; border-radius: 11px; padding: 10px 13px;
-                background: #172832; color: #D3E1E3; font-size: 10px; font-weight: 750;
+            QFrame#filterPanel {
+                background: #FFFFFF;
+                border: 1px solid #DFE7E2;
+                border-radius: 18px;
             }
-            QPushButton:hover { border-color: #70CDBA; background: #1A333B; }
-            QPushButton:disabled { color: #52636B; background: #111B23; border-color: #263640; }
-            QPushButton#cameraToggle { background: #172630; border-color: #304651; color: #BFD1D5; padding: 9px 13px; }
-            QPushButton#modeButton {
-                background: #0C151D; border: 1px solid #2C3F49; color: #81979F;
-                padding: 9px 6px; border-radius: 9px; font-size: 9px; font-weight: 850; letter-spacing: 1px;
+            QLabel#filterHeading {
+                color: #34443D;
+                font-size: 13px;
+                font-weight: 800;
             }
-            QPushButton#modeButton[active="true"] { background: #234442; border-color: #5EBCA9; color: #D5FFF3; }
-            QPushButton#captureButton {
-                min-width: 88px; max-width: 88px; min-height: 88px; max-height: 88px;
-                border: 5px solid #D5FFF0; border-radius: 46px; background: #77DCC5;
-                color: #102B28; font-size: 25px; padding: 0;
+            QPushButton#filterButton {
+                background: #F8FAF9;
+                border: 1px solid #E1E8E4;
+                border-radius: 13px;
+                color: #52635A;
+                font-size: 12px;
+                font-weight: 700;
+                padding: 5px;
             }
-            QPushButton#captureButton:hover { background: #A0F0DB; border-color: #FFFFFF; }
-            QPushButton#captureButton[recording="true"] { background: #FF7897; color: #35121D; border-color: #FFE5EB; }
-            QFrame#activeFilterBadge {
-                background: #142A2D; border: 1px solid #3A6861; border-radius: 14px;
+            QPushButton#filterButton:hover {
+                background: #F0F8F4;
+                border-color: #A8D9C4;
             }
-            QLabel#glassesIcon {
-                background: #1D3C3D; border: 1px solid #315A56; border-radius: 10px;
+            QPushButton#filterButton[active="true"] {
+                background: #E4F5ED;
+                border: 2px solid #55B991;
+                color: #17664B;
             }
-            QLabel#activeFilterTitle { color: #E2FFF7; font-size: 11px; font-weight: 850; letter-spacing: 1px; }
-            QLabel#activeFilterCaption { color: #83CDBB; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
         """)
-
-        self.setMinimumSize(1000, 690)
+        self.setWindowTitle("IRIS")
+        self.setMinimumSize(900, 650)
         self.resize(1280, 820)
-        shell = QWidget()
-        outer = QVBoxLayout(shell)
-        outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
 
-        header = QFrame()
-        header.setObjectName("topBar")
-        header.setFixedHeight(72)
-        header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(30, 0, 30, 0)
-        header_layout.setSpacing(12)
-        brand_box = QVBoxLayout()
-        brand_box.setSpacing(0)
-        brand = QLabel("IRIS")
-        brand.setObjectName("brand")
-        tagline = QLabel("TRY  ·  CAPTURE  ·  KEEP")
-        tagline.setObjectName("tagline")
-        brand_box.addWidget(brand)
-        brand_box.addWidget(tagline)
-        header_layout.addLayout(brand_box)
-        header_layout.addStretch(1)
-        self.status_label = QLabel("DÉMARRAGE DE LA CAMÉRA")
-        self.status_label.setObjectName("status")
-        self.status_label.setFixedHeight(34)
-        self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        header_layout.addWidget(self.status_label)
-        self.vision_label = QLabel("PLACE TON VISAGE DEVANT LA CAMÉRA")
-        self.vision_label.setObjectName("visionStatus")
-        self.vision_label.setMaximumHeight(24)
-        self.vision_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        header_layout.addWidget(self.vision_label)
-        self.camera_button = QPushButton("Pause caméra")
-        self.camera_button.setObjectName("cameraToggle")
-        self.camera_button.clicked.connect(self._toggle_camera)
-        header_layout.addWidget(self.camera_button)
-        outer.addWidget(header)
+        root = QWidget()
+        root.setObjectName("irisRoot")
+        layout = QVBoxLayout(root)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(14)
 
-        body = QWidget()
-        body_layout = QVBoxLayout(body)
-        body_layout.setContentsMargins(30, 22, 30, 18)
-        body_layout.setSpacing(15)
-        intro = QHBoxLayout()
-        title_box = QVBoxLayout()
-        title_box.setSpacing(4)
-        page_title = QLabel("Ton aperçu IRIS.")
-        page_title.setObjectName("pageTitle")
-        subtitle = QLabel("Les lunettes 3D sont actives. Place ton visage face à la caméra et capture ton moment.")
-        subtitle.setObjectName("subtitle")
-        title_box.addWidget(page_title)
-        title_box.addWidget(subtitle)
-        intro.addLayout(title_box)
-        intro.addStretch(1)
-        self.capture_folder_hint = QLabel("TES CAPTURES RESTENT SUR CET APPAREIL")
-        self.capture_folder_hint.setObjectName("panelEyebrow")
-        intro.addWidget(self.capture_folder_hint, alignment=Qt.AlignmentFlag.AlignVCenter)
-        body_layout.addLayout(intro)
-
-        content_row = QHBoxLayout()
-        content_row.setSpacing(18)
-        preview_panel = QFrame()
-        preview_panel.setObjectName("previewPanel")
-        self.preview_panel = preview_panel
-        preview_layout = QVBoxLayout(preview_panel)
+        self.preview_panel = QFrame()
+        self.preview_panel.setObjectName("cameraPanel")
+        preview_layout = QVBoxLayout(self.preview_panel)
         preview_layout.setContentsMargins(10, 10, 10, 10)
-        preview_layout.setSpacing(8)
-        preview_header = QHBoxLayout()
-        preview_eyebrow = QLabel("IRIS CAMERA  ·  APERÇU EN DIRECT")
-        preview_eyebrow.setObjectName("previewEyebrow")
-        preview_header.addWidget(preview_eyebrow)
-        preview_header.addStretch(1)
-        self.active_filter_badge = QFrame(preview_panel)
-        self.active_filter_badge.setObjectName("activeFilterBadge")
-        self.active_filter_badge.setFixedHeight(52)
-        badge_layout = QHBoxLayout(self.active_filter_badge)
-        badge_layout.setContentsMargins(8, 6, 13, 6)
-        badge_layout.setSpacing(10)
-
-        glasses_icon = QPixmap(42, 30)
-        glasses_icon.fill(Qt.GlobalColor.transparent)
-        painter = QPainter(glasses_icon)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QPen(
-            QColor("#8DE6D2"), 2.6, Qt.PenStyle.SolidLine,
-            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin,
-        ))
-        painter.drawRoundedRect(3, 8, 14, 12, 4, 4)
-        painter.drawRoundedRect(25, 8, 14, 12, 4, 4)
-        painter.drawLine(17, 12, 25, 12)
-        painter.drawLine(3, 10, 1, 7)
-        painter.drawLine(39, 10, 41, 7)
-        painter.end()
-
-        self.glasses_icon = QLabel()
-        self.glasses_icon.setObjectName("glassesIcon")
-        self.glasses_icon.setFixedSize(46, 38)
-        self.glasses_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.glasses_icon.setPixmap(glasses_icon)
-        badge_layout.addWidget(self.glasses_icon)
-
-        badge_text = QVBoxLayout()
-        badge_text.setSpacing(3)
-        self.active_filter_title = QLabel("LUNETTES 3D")
-        self.active_filter_title.setObjectName("activeFilterTitle")
-        self.active_filter_caption = QLabel("FILTRE ACTIF")
-        self.active_filter_caption.setObjectName("activeFilterCaption")
-        badge_text.addWidget(self.active_filter_title)
-        badge_text.addWidget(self.active_filter_caption)
-        badge_layout.addLayout(badge_text)
-        preview_header.addWidget(self.active_filter_badge, alignment=Qt.AlignmentFlag.AlignVCenter)
-        self.preview_status_label = self.active_filter_title
-        preview_layout.addLayout(preview_header)
+        preview_layout.setSpacing(0)
 
         self.camera_stack = QStackedWidget()
         self.camera_view = QLabel("Démarrage de la caméra…")
         self.camera_view.setObjectName("cameraView")
         self.camera_view.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.camera_view.setMinimumSize(620, 430)
-        self.camera_view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.camera_view.setMinimumSize(640, 450)
+        self.camera_view.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
         self.camera_stack.addWidget(self.camera_view)
+        self.glasses_view = None
         if GlassesQuickView is not None:
             try:
                 self.glasses_view = GlassesQuickView()
-                self.glasses_view.setMinimumSize(620, 430)
-                self.glasses_view.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+                self.glasses_view.setMinimumSize(640, 450)
+                self.glasses_view.setSizePolicy(
+                    QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+                )
                 self.camera_stack.addWidget(self.glasses_view)
-            except (RuntimeError, FileNotFoundError) as exc:
+            except (RuntimeError, FileNotFoundError):
                 self.glasses_view = None
-                self.camera_view.setToolTip(f"Rendu AR indisponible : {exc}")
-        preview_layout.addWidget(self.camera_stack, 1)
-        content_row.addWidget(preview_panel, 1)
+        preview_layout.addWidget(self.camera_stack)
+        layout.addWidget(self.preview_panel, 1)
 
-        capture_panel = QFrame()
-        capture_panel.setObjectName("capturePanel")
-        capture_panel.setFixedWidth(204)
-        capture_layout = QVBoxLayout(capture_panel)
-        capture_layout.setContentsMargins(15, 17, 15, 15)
-        capture_layout.setSpacing(13)
-        mode_title = QLabel("MODE DE CAPTURE")
-        mode_title.setObjectName("panelEyebrow")
-        capture_layout.addWidget(mode_title)
+        self.filter_panel = QFrame()
+        self.filter_panel.setObjectName("filterPanel")
+        self.filter_panel.setFixedHeight(108)
+        filter_layout = QHBoxLayout(self.filter_panel)
+        filter_layout.setContentsMargins(18, 12, 18, 12)
+        filter_layout.setSpacing(10)
+        filter_layout.addStretch(1)
 
-        mode_row = QHBoxLayout()
-        mode_row.setSpacing(5)
-        self.photo_mode_button = QPushButton("PHOTO")
-        self.photo_mode_button.setObjectName("modeButton")
-        self.photo_mode_button.clicked.connect(lambda: self._set_capture_mode("photo"))
-        self.video_mode_button = QPushButton("VIDÉO")
-        self.video_mode_button.setObjectName("modeButton")
-        self.video_mode_button.clicked.connect(lambda: self._set_capture_mode("video"))
-        mode_row.addWidget(self.photo_mode_button)
-        mode_row.addWidget(self.video_mode_button)
-        capture_layout.addLayout(mode_row)
-        capture_layout.addStretch(1)
+        heading = QLabel("Filtres")
+        heading.setObjectName("filterHeading")
+        heading.setFixedWidth(58)
+        filter_layout.addWidget(heading)
 
-        self.capture_button = QPushButton("●")
-        self.capture_button.setObjectName("captureButton")
-        self.capture_button.setEnabled(False)
-        self.capture_button.clicked.connect(self._capture_action)
-        capture_layout.addWidget(self.capture_button, alignment=Qt.AlignmentFlag.AlignHCenter)
-        self.capture_caption = QLabel("Appuie pour prendre une photo")
-        self.capture_caption.setObjectName("captureCaption")
-        self.capture_caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.capture_caption.setWordWrap(True)
-        capture_layout.addWidget(self.capture_caption)
-        capture_layout.addStretch(1)
+        self.filter_buttons = {}
+        filters = (
+            ("net", "Net", "✦"),
+            ("beard", "Barbe", "⌁"),
+            ("glasses", "Lunettes", "◉"),
+            ("warm", "Chaud", "☼"),
+            ("cool", "Froid", "❄"),
+            ("noir", "N&B", "◐"),
+            ("vivid", "Éclat", "✧"),
+        )
+        for filter_id, label, symbol in filters:
+            button = QPushButton(f"{symbol}\n{label}")
+            button.setObjectName("filterButton")
+            button.setFixedSize(94, 76)
+            button.setProperty("filterId", filter_id)
+            button.setProperty("active", False)
+            button.clicked.connect(
+                lambda _checked=False, selected=filter_id: self._select_filter(selected)
+            )
+            self.filter_buttons[filter_id] = button
+            filter_layout.addWidget(button)
 
-        self.open_folder_button = QPushButton("▣   Mes captures")
-        self.open_folder_button.clicked.connect(self._open_capture_folder)
-        capture_layout.addWidget(self.open_folder_button)
-        self.privacy_note = QLabel("Photos et vidéos enregistrées localement dans le dossier IRIS.")
-        self.privacy_note.setObjectName("privacyNote")
-        self.privacy_note.setWordWrap(True)
-        self.privacy_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        capture_layout.addWidget(self.privacy_note)
-        content_row.addWidget(capture_panel)
-        body_layout.addLayout(content_row, 1)
+        filter_layout.addStretch(1)
+        layout.addWidget(self.filter_panel)
+        self.setCentralWidget(root)
 
-        outer.addWidget(body, 1)
-        self.setCentralWidget(shell)
-
-        # Internal geometry tools remain available to the test/research workflow,
-        # but they are deliberately not part of the visitor experience.
+        # Research controls stay available internally, but nothing is exposed
+        # in the visitor-facing camera screen.
         self.geometry_tools = QWidget(self)
-        self.geometry_start_button = QPushButton("Démarrer une session géométrique", self.geometry_tools)
-        self.geometry_start_button.clicked.connect(self._start_geometry_recording_from_ui)
-        self.geometry_stop_button = QPushButton("Arrêter et sauvegarder", self.geometry_tools)
-        self.geometry_stop_button.clicked.connect(self._stop_geometry_recording_from_ui)
-        self.geometry_status_label = QLabel("INITIALISATION DE LA CAPTURE GÉOMÉTRIQUE", self.geometry_tools)
+        self.geometry_start_button = QPushButton(
+            "Démarrer une session géométrique", self.geometry_tools
+        )
+        self.geometry_start_button.clicked.connect(
+            self._start_geometry_recording_from_ui
+        )
+        self.geometry_stop_button = QPushButton(
+            "Arrêter et sauvegarder", self.geometry_tools
+        )
+        self.geometry_stop_button.clicked.connect(
+            self._stop_geometry_recording_from_ui
+        )
+        self.geometry_status_label = QLabel(
+            "INITIALISATION DE LA CAPTURE GÉOMÉTRIQUE", self.geometry_tools
+        )
         self.pose_label = QLabel("", self.geometry_tools)
         self.fps_label = QLabel("", self.geometry_tools)
-        geometry_notice = QLabel(
+        QLabel(
             "Données biométriques géométriques : landmarks faciaux bruts. "
             "Enregistrement local uniquement ; aucune vidéo ni photo n'est sauvegardée. "
-            "Le démarrage est manuel.", self.geometry_tools
+            "Le démarrage est manuel.",
+            self.geometry_tools,
         )
         self.geometry_tools.hide()
-        if self.glasses_view is not None:
-            self.glasses_view.set_glasses_enabled(True)
-        self._select_filter("glasses")
-        self._set_capture_mode("photo")
+
+        # Keep capture helpers off-screen for existing internal tests/tools.
+        # They are children of the hidden container and never enter the layout.
+        self.status_label = QLabel("", self.geometry_tools)
+        self.camera_button = QPushButton("Pause caméra", self.geometry_tools)
+        self.capture_button = QPushButton("●", self.geometry_tools)
+        self.capture_caption = QLabel("", self.geometry_tools)
+        self.photo_mode_button = QPushButton("PHOTO", self.geometry_tools)
+        self.video_mode_button = QPushButton("VIDÉO", self.geometry_tools)
+        self.vision_label = QLabel("", self.geometry_tools)
+
+        # This first pass is intentionally interface-only: the feed stays clean
+        # while filter buttons provide a clear, selectable visual state.
+        self.camera.set_effect("original")
+        self.camera.set_accessory("none")
+        self._select_filter("net")
         self._update_geometry_recording_controls()
 
     def _select_filter(self, filter_id: str) -> None:
-        """Keep the only visitor-facing look active: the live 3D glasses."""
-        # Ignore stale IDs sent by older UI state; the glasses are the only
-        # supported visitor filter until another finished effect is added.
-        self.camera.set_effect("original")
-        self.camera.set_accessory("glasses")
-
-        active_view = self.camera_view
-        if self.glasses_view is not None:
-            self.glasses_view.set_glasses_enabled(True)
-            active_view = self.glasses_view
-        self.camera_stack.setCurrentWidget(active_view)
-        self.active_filter_title.setText("LUNETTES 3D")
-        self.active_filter_caption.setText("FILTRE ACTIF")
-        self._active_filter_id = "glasses"
+        """Update the selected filter tile without adding unfinished effects."""
+        if filter_id not in self.filter_buttons:
+            return
+        self._active_filter_id = filter_id
+        for current_id, button in self.filter_buttons.items():
+            button.setProperty("active", current_id == filter_id)
+            button.style().unpolish(button)
+            button.style().polish(button)
+            button.update()
 
     def _show_video_frame(self, frame: object) -> None:
         active_view = self.camera_stack.currentWidget()
@@ -538,40 +442,29 @@ class MainWindow(QMainWindow):
             Qt.TransformationMode.SmoothTransformation,
         )
         self.camera_view.setPixmap(pixmap)
-        self.capture_button.setEnabled(self.camera.isRunning())
 
     def _remember_frame(self, frame: object) -> None:
         self.current_frame = frame
         self._update_geometry_recording_controls()
 
     def _camera_started(self, _message: str) -> None:
-        self.status_label.setText("CAMÉRA ACTIVE")
-        self.camera_button.setText("Pause caméra")
-        self.camera_button.setEnabled(True)
         self._update_geometry_recording_controls()
 
     def _camera_failed(self, message: str) -> None:
-        self.status_label.setText("CAMÉRA INDISPONIBLE")
         self.camera_view.setText(message)
         self.camera_stack.setCurrentWidget(self.camera_view)
-        self.capture_button.setEnabled(False)
-        self.camera_button.setText("Réessayer")
-        self._update_geometry_recording_controls()
 
     def _show_fps(self, fps: float) -> None:
         self.fps_label.setText(f"{fps:.0f} FPS")
 
     def _show_face_count(self, count: int) -> None:
-        self.vision_label.setText(
-            "VISAGE DÉTECTÉ" if count else "PLACE TON VISAGE DEVANT LA CAMÉRA"
-        )
+        self._last_face_count = count
 
     def _show_head_pose(self, yaw: float, pitch: float, roll: float) -> None:
         self.pose_label.setText(f"YAW {yaw:+.0f}° · PITCH {pitch:+.0f}° · ROLL {roll:+.0f}°")
 
     def _vision_failed(self, message: str) -> None:
-        self.vision_label.setText("SUIVI FACIAL INDISPONIBLE")
-        self.vision_label.setToolTip(message)
+        self.camera_view.setToolTip(message)
 
     def _capture_output_dir(self) -> Path:
         output_dir = Path.home() / "Pictures" / "IRIS"
