@@ -185,7 +185,7 @@ def test_video_capture_records_and_reopens_an_mp4_preview(window_factory, tmp_pa
 
 
 
-def test_glasses_only_filter_is_prominent_at_the_bottom(window_factory):
+def test_camera_preview_dominates_with_a_single_text_filter_below(window_factory):
     window, _camera = window_factory()
     window.resize(1280, 820)
     window.show()
@@ -194,14 +194,20 @@ def test_glasses_only_filter_is_prominent_at_the_bottom(window_factory):
     assert window.preview_panel.isVisible()
     assert window.filter_panel.isVisible()
     assert window.filter_panel.y() > window.preview_panel.y()
-    assert window.preview_panel.height() > window.filter_panel.height() * 3
+    assert window.preview_panel.height() > window.filter_panel.height() * 6
+    assert window.filter_panel.height() == 48
     assert window.filter_buttons.keys() == {"glasses"}
     assert window.glasses_filter_button.isVisible()
     assert window.glasses_filter_button.text() == "Lunettes"
-    assert not window.glasses_filter_button.icon().isNull()
+    assert window.glasses_filter_button.width() < 140
+    assert window.glasses_filter_button.icon().isNull()
     assert window.glasses_filter_button.property("active") is True
-    assert "#B9CEC4" in window.styleSheet()
-    assert "#D9C8B5" in window.styleSheet()
-    assert "#386D63" in window.styleSheet()
-    assert "#FFFFFF" not in window.styleSheet()
-    assert "#091018" not in window.styleSheet()
+
+    stylesheet = window.styleSheet()
+    assert "background: #E9E5DD" in stylesheet
+    assert "border-bottom: 2px solid #B77E55" in stylesheet
+    assert "background: transparent" in stylesheet
+    assert "border-radius: 10px" in stylesheet
+    assert "#D9C8B5" not in stylesheet
+    assert "#386D63" not in stylesheet
+    assert "#091018" not in stylesheet
