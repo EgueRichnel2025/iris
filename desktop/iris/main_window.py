@@ -8,8 +8,8 @@ import time
 
 import cv2
 import numpy as np
-from PySide6.QtCore import QCoreApplication, Qt, QTimer, QUrl
-from PySide6.QtGui import QDesktopServices, QImage, QPixmap
+from PySide6.QtCore import QCoreApplication, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QColor, QDesktopServices, QIcon, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QDialog,
     QFrame,
@@ -77,53 +77,49 @@ class MainWindow(QMainWindow):
         """Build a minimal, light camera preview with filter choices below it."""
         self.setStyleSheet("""
             QMainWindow, QWidget#irisRoot {
-                background: #F3F6F4;
-                color: #25342D;
+                background: #B9CEC4;
+                color: #234740;
                 font-family: 'Inter', 'DM Sans', 'DejaVu Sans', sans-serif;
             }
-            QLabel { background: transparent; color: #34443D; }
+            QLabel { background: transparent; color: #294E47; }
             QFrame#cameraPanel {
-                background: #FFFFFF;
-                border: 1px solid #DFE7E2;
-                border-radius: 20px;
+                background: #CDDCD4;
+                border: 1px solid #91AA9E;
+                border-radius: 22px;
             }
             QLabel#cameraView {
-                background: #EEF2EF;
+                background: #AFC6BC;
                 border: 0;
-                border-radius: 14px;
-                color: #65736C;
+                border-radius: 15px;
+                color: #345B52;
                 font-size: 15px;
             }
             QFrame#filterPanel {
-                background: #FFFFFF;
-                border: 1px solid #DFE7E2;
-                border-radius: 18px;
+                background: #D9C8B5;
+                border: 1px solid #BFA58C;
+                border-radius: 19px;
             }
-            QLabel#filterHeading {
-                color: #34443D;
-                font-size: 13px;
+            QPushButton#glassesFilterButton {
+                background: #386D63;
+                border: 2px solid #2D5D55;
+                border-radius: 15px;
+                color: #F5EBDD;
+                font-size: 15px;
                 font-weight: 800;
+                padding: 10px 24px;
+                text-align: center;
             }
-            QPushButton#filterButton {
-                background: #F8FAF9;
-                border: 1px solid #E1E8E4;
-                border-radius: 13px;
-                color: #52635A;
-                font-size: 12px;
-                font-weight: 700;
-                padding: 5px;
+            QPushButton#glassesFilterButton:hover {
+                background: #477E73;
+                border-color: #B77E55;
             }
-            QPushButton#filterButton:hover {
-                background: #F0F8F4;
-                border-color: #A8D9C4;
-            }
-            QPushButton#filterButton[active="true"] {
-                background: #E4F5ED;
-                border: 2px solid #55B991;
-                color: #17664B;
+            QPushButton#glassesFilterButton[active="true"] {
+                background: #386D63;
+                border: 2px solid #B77E55;
+                color: #FFF0DD;
             }
         """)
-        self.setWindowTitle("IRIS")
+        self.setWindowTitle("IRIS — Lunettes")
         self.setMinimumSize(900, 650)
         self.resize(1280, 820)
 
@@ -164,39 +160,23 @@ class MainWindow(QMainWindow):
 
         self.filter_panel = QFrame()
         self.filter_panel.setObjectName("filterPanel")
-        self.filter_panel.setFixedHeight(108)
+        self.filter_panel.setFixedHeight(104)
         filter_layout = QHBoxLayout(self.filter_panel)
-        filter_layout.setContentsMargins(18, 12, 18, 12)
-        filter_layout.setSpacing(10)
+        filter_layout.setContentsMargins(20, 12, 20, 12)
+        filter_layout.setSpacing(0)
         filter_layout.addStretch(1)
 
-        heading = QLabel("Filtres")
-        heading.setObjectName("filterHeading")
-        heading.setFixedWidth(58)
-        filter_layout.addWidget(heading)
-
-        self.filter_buttons = {}
-        filters = (
-            ("net", "Net", "✦"),
-            ("beard", "Barbe", "⌁"),
-            ("glasses", "Lunettes", "◉"),
-            ("warm", "Chaud", "☼"),
-            ("cool", "Froid", "❄"),
-            ("noir", "N&B", "◐"),
-            ("vivid", "Éclat", "✧"),
+        self.glasses_filter_button = QPushButton("Lunettes")
+        self.glasses_filter_button.setObjectName("glassesFilterButton")
+        self.glasses_filter_button.setFixedSize(230, 74)
+        self.glasses_filter_button.setIcon(self._create_glasses_icon())
+        self.glasses_filter_button.setIconSize(QSize(46, 30))
+        self.glasses_filter_button.setProperty("active", False)
+        self.glasses_filter_button.clicked.connect(
+            lambda: self._select_filter("glasses")
         )
-        for filter_id, label, symbol in filters:
-            button = QPushButton(f"{symbol}\n{label}")
-            button.setObjectName("filterButton")
-            button.setFixedSize(94, 76)
-            button.setProperty("filterId", filter_id)
-            button.setProperty("active", False)
-            button.clicked.connect(
-                lambda _checked=False, selected=filter_id: self._select_filter(selected)
-            )
-            self.filter_buttons[filter_id] = button
-            filter_layout.addWidget(button)
-
+        self.filter_buttons = {"glasses": self.glasses_filter_button}
+        filter_layout.addWidget(self.glasses_filter_button)
         filter_layout.addStretch(1)
         layout.addWidget(self.filter_panel)
         self.setCentralWidget(root)
@@ -239,23 +219,47 @@ class MainWindow(QMainWindow):
         self.video_mode_button = QPushButton("VIDÉO", self.geometry_tools)
         self.vision_label = QLabel("", self.geometry_tools)
 
-        # This first pass is intentionally interface-only: the feed stays clean
-        # while filter buttons provide a clear, selectable visual state.
-        self.camera.set_effect("original")
-        self.camera.set_accessory("none")
-        self._select_filter("net")
+        # The glasses are the only visitor filter and are active on startup.
+        self._select_filter("glasses")
         self._update_geometry_recording_controls()
 
+    @staticmethod
+    def _create_glasses_icon() -> QIcon:
+        """Draw a small glasses glyph without requiring an external image asset."""
+        pixmap = QPixmap(92, 60)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(QPen(
+            QColor("#F5D2AE"), 4.0, Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin,
+        ))
+        painter.drawRoundedRect(5, 15, 34, 29, 8, 8)
+        painter.drawRoundedRect(53, 15, 34, 29, 8, 8)
+        painter.drawLine(39, 24, 53, 24)
+        painter.drawLine(5, 19, 1, 13)
+        painter.drawLine(87, 19, 91, 13)
+        painter.end()
+        return QIcon(pixmap)
+
     def _select_filter(self, filter_id: str) -> None:
-        """Update the selected filter tile without adding unfinished effects."""
-        if filter_id not in self.filter_buttons:
+        """Activate the single visitor filter: live 3D glasses."""
+        if filter_id != "glasses":
             return
-        self._active_filter_id = filter_id
-        for current_id, button in self.filter_buttons.items():
-            button.setProperty("active", current_id == filter_id)
-            button.style().unpolish(button)
-            button.style().polish(button)
-            button.update()
+
+        self.camera.set_effect("original")
+        self.camera.set_accessory("glasses")
+        active_view = self.camera_view
+        if self.glasses_view is not None:
+            self.glasses_view.set_glasses_enabled(True)
+            active_view = self.glasses_view
+        self.camera_stack.setCurrentWidget(active_view)
+
+        self._active_filter_id = "glasses"
+        self.glasses_filter_button.setProperty("active", True)
+        self.glasses_filter_button.style().unpolish(self.glasses_filter_button)
+        self.glasses_filter_button.style().polish(self.glasses_filter_button)
+        self.glasses_filter_button.update()
 
     def _show_video_frame(self, frame: object) -> None:
         active_view = self.camera_stack.currentWidget()
