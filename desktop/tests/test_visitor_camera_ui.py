@@ -223,7 +223,7 @@ def test_camera_preview_dominates_with_a_single_text_filter_below(window_factory
     assert window.glasses_filter_button.isVisible()
     assert window.beard_filter_button.isVisible()
     assert window.glasses_filter_button.text() == "Lunettes"
-    assert window.beard_filter_button.text() == "Barbe"
+    assert window.beard_filter_button.text() == "Moustache + bouc"
     assert window.glasses_filter_button.width() < 140
     assert window.beard_filter_button.width() < 140
     assert window.glasses_filter_button.icon().isNull()

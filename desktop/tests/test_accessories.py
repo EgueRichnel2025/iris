@@ -37,7 +37,7 @@ def test_accessory_catalog_contains_none_glasses_and_beard():
     assert ACCESSORIES == (
         ("none", "Aucun accessoire"),
         ("glasses", "Lunettes"),
-        ("beard", "Barbe"),
+        ("beard", "Moustache + bouc"),
     )
 
 

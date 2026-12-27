@@ -178,9 +178,9 @@ class MainWindow(QMainWindow):
         self.glasses_filter_button.clicked.connect(
             lambda: self._select_filter("glasses")
         )
-        self.beard_filter_button = QPushButton("Barbe")
+        self.beard_filter_button = QPushButton("Moustache + bouc")
         self.beard_filter_button.setObjectName("beardFilterButton")
-        self.beard_filter_button.setFixedSize(118, 42)
+        self.beard_filter_button.setFixedSize(136, 42)
         self.beard_filter_button.setProperty("active", False)
         self.beard_filter_button.clicked.connect(
             lambda: self._select_filter("beard")

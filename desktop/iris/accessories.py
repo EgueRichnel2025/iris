@@ -14,7 +14,7 @@ from iris.vision.glasses import draw_glasses
 ACCESSORIES: Final[tuple[tuple[str, str], ...]] = (
     ("none", "Aucun accessoire"),
     ("glasses", "Lunettes"),
-    ("beard", "Barbe"),
+    ("beard", "Moustache + bouc"),
 )
 
 
