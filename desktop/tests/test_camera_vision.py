@@ -109,6 +109,59 @@ def test_camera_thread_runs_face_pipeline_and_releases_resources(monkeypatch):
     assert camera._capture_metadata["camera"]["actual_height"] == 32
 
 
+def test_camera_applies_beard_to_preview_and_capture_frames(monkeypatch):
+    capture = FakeCapture()
+    pipeline = FakeVisionPipeline()
+    monkeypatch.setattr(camera_module.cv2, "VideoCapture", lambda *_args: capture)
+    monkeypatch.setattr(camera_module, "enhance_camera_lighting", lambda frame: frame)
+    monkeypatch.setattr(
+        camera_module.time,
+        "monotonic_ns",
+        iter([1_000_000, 1_100_000, 2_000_000, 2_100_000]).__next__,
+    )
+    applied = []
+
+    def fake_beard(frame, accessory, faces):
+        applied.append((accessory, len(faces)))
+        output = frame.copy()
+        output[0, 0] = (10, 20, 30)
+        return output
+
+    monkeypatch.setattr(camera_module, "apply_accessory", fake_beard)
+    camera = CameraThread(vision_pipeline=pipeline, pose_estimator=FakePoseEstimator())
+    camera.set_accessory("beard")
+    captured = []
+    camera.raw_frame_ready.connect(captured.append)
+
+    camera.run()
+
+    assert applied == [("beard", 1), ("beard", 1)]
+    assert len(captured) == 2
+    assert all(tuple(frame[0, 0]) == (10, 20, 30) for frame in captured)
+
+
+def test_camera_keeps_3d_glasses_out_of_the_2d_accessory_renderer(monkeypatch):
+    capture = FakeCapture()
+    pipeline = FakeVisionPipeline()
+    monkeypatch.setattr(camera_module.cv2, "VideoCapture", lambda *_args: capture)
+    monkeypatch.setattr(
+        camera_module.time,
+        "monotonic_ns",
+        iter([1_000_000, 1_100_000, 2_000_000, 2_100_000]).__next__,
+    )
+    calls = []
+    monkeypatch.setattr(
+        camera_module, "apply_accessory",
+        lambda *args: calls.append(args) or args[0],
+    )
+    camera = CameraThread(vision_pipeline=pipeline, pose_estimator=FakePoseEstimator())
+    camera.set_accessory("glasses")
+
+    camera.run()
+
+    assert calls == []
+
+
 def test_camera_keeps_running_when_vision_initialization_fails(monkeypatch):
     capture = FakeCapture()
     monkeypatch.setattr(camera_module.cv2, "VideoCapture", lambda *_args: capture)

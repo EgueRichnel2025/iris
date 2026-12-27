@@ -239,8 +239,8 @@ class CameraThread(QThread):
                     try:
                         vision_result = vision_pipeline.process(frame, timestamp_ms)
                         t_inference_done_ns = time.monotonic_ns()
-                        # The GLB glasses are rendered in the GUI thread by Qt Quick 3D.
-                        # Keep the legacy 2D path for other accessories only.
+                        # The GLB glasses use Qt Quick 3D; other accessories are
+                        # composited here so preview, photo, and video share the effect.
                         if self._accessory != "glasses":
                             try:
                                 frame = apply_accessory(
