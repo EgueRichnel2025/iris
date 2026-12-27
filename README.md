@@ -16,7 +16,7 @@ A local desktop camera application for real-time visual filters and facial effec
 
 ## Overview
 
-IRIS turns a computer camera into a live visual-effects studio. Choose an image effect, see the result instantly, and capture photos without sending camera frames to a cloud service.
+IRIS turns a computer camera into a local visual-effects experience. The visitor screen opens on a large live preview with a single 3D glasses filter, then lets the user capture photos without sending camera frames to a cloud service.
 
 The active product is the **native desktop application** in `desktop/`. It runs locally and does not require an account or an internet connection for its camera experience.
 
@@ -25,12 +25,13 @@ The active product is the **native desktop application** in `desktop/`. It runs 
 | Feature | Status |
 | --- | --- |
 | Live webcam preview | Available |
-| Real-time image filters — Original, Warm, Cool, Noir, Vivid and Soft Focus | Available |
+| Visitor effect — live 3D glasses filter | Available |
+| Pixel effects — Original, Warm, Cool, Noir, Vivid and Soft Focus (not exposed in the visitor screen) | Available internally |
 | Camera controls and FPS display | Available |
 | Local photo capture | Available |
 | Face detection and 478-point landmark tracking | Available |
 | Head pose estimation — yaw, pitch and roll | Available |
-| Face accessories and AR overlays | Planned |
+| Live 3D glasses accessory with face tracking | Available |
 | Mouth and face deformations | Planned |
 | Video recording | Planned |
 

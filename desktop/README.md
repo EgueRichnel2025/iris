@@ -20,8 +20,8 @@ The active native application for real-time camera filters and facial effects.
 ## Current features
 
 - Native desktop interface built with PySide6.
-- A large live camera preview with one glasses filter button centered beneath it.
-- Sage-green and petrol palette with warm copper accents; no flat white background or dark theme.
+- A near full-window live camera preview with a single text-only **Lunettes** control centered beneath it.
+- Warm stone background, a muted sage-grey camera surface and a thin copper underline; no filter card, icon or dark theme.
 - The only visitor filter is **Lunettes**, active by default and connected to the live 3D glasses renderer.
 - The glasses button can re-activate the 3D effect without exposing unfinished filters.
 - Camera frames are processed on the device.
@@ -83,6 +83,6 @@ A Linux bundle has been generated and smoke-tested. Its current size is larger t
 
 ## Interface visiteur — filtre Lunettes
 
-L'écran visiteur présente uniquement deux éléments : le grand aperçu caméra et un unique bouton **Lunettes** centré en bas. Le filtre 3D est actif dès l'ouverture de l'application.
+L'écran visiteur présente uniquement deux éléments : un grand aperçu caméra presque pleine fenêtre et le nom **Lunettes** centré juste en dessous. Le texte est souligné d'un trait cuivre fin ; il n'y a ni icône ni panneau de filtre. Le filtre 3D est actif dès l'ouverture de l'application.
 
-La palette utilise un fond vert sauge, un panneau inférieur sable, un bouton bleu pétrole et un accent cuivre. Aucun autre filtre n'est affiché tant que les prochains effets ne sont pas prêts.
+La palette est volontairement discrète : fond pierre clair, aperçu gris-sauge et accent bronze/cuivre. Aucun autre filtre n'est affiché tant que les prochains effets ne sont pas prêts.
