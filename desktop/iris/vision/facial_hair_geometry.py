@@ -99,7 +99,7 @@ def estimate_facial_hair_anchors(
     goatee_start = lower_lip_center + down * mouth_width * 0.06
     goatee_end = lower_lip_center + down * goatee_height
     half_top_width = mouth_width * goatee_width_factor * 0.5
-    half_bottom_width = mouth_width * 0.16
+    half_bottom_width = mouth_width * 0.25
     goatee = np.asarray(
         (
             goatee_start - across * half_top_width,
