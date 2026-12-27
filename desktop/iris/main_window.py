@@ -74,7 +74,7 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(450, self.camera.start)
 
     def _build_interface(self) -> None:
-        """Build a spacious camera view with one understated glasses control."""
+        """Build a spacious camera view with understated face-filter controls."""
         self.setStyleSheet("""
             QMainWindow, QWidget#irisRoot {
                 background: #E9E5DD;
@@ -100,7 +100,7 @@ class MainWindow(QMainWindow):
                 background: transparent;
                 border: 0;
             }
-            QPushButton#glassesFilterButton {
+            QPushButton#glassesFilterButton, QPushButton#beardFilterButton {
                 background: transparent;
                 border: 0;
                 border-bottom: 2px solid #B77E55;
@@ -111,19 +111,20 @@ class MainWindow(QMainWindow):
                 padding: 4px 8px 7px;
                 text-align: center;
             }
-            QPushButton#glassesFilterButton:hover {
+            QPushButton#glassesFilterButton:hover, QPushButton#beardFilterButton:hover {
                 background: transparent;
                 border-bottom-color: #A96F46;
                 color: #293F36;
             }
-            QPushButton#glassesFilterButton[active="true"] {
+            QPushButton#glassesFilterButton[active="true"],
+            QPushButton#beardFilterButton[active="true"] {
                 background: transparent;
                 border: 0;
                 border-bottom: 2px solid #B77E55;
                 color: #344C42;
             }
         """)
-        self.setWindowTitle("IRIS — Lunettes")
+        self.setWindowTitle("IRIS — Filtres")
         self.setMinimumSize(900, 620)
         self.resize(1280, 820)
 
@@ -167,7 +168,7 @@ class MainWindow(QMainWindow):
         self.filter_panel.setFixedHeight(48)
         filter_layout = QHBoxLayout(self.filter_panel)
         filter_layout.setContentsMargins(0, 0, 0, 0)
-        filter_layout.setSpacing(0)
+        filter_layout.setSpacing(24)
         filter_layout.addStretch(1)
 
         self.glasses_filter_button = QPushButton("Lunettes")
@@ -177,8 +178,19 @@ class MainWindow(QMainWindow):
         self.glasses_filter_button.clicked.connect(
             lambda: self._select_filter("glasses")
         )
-        self.filter_buttons = {"glasses": self.glasses_filter_button}
+        self.beard_filter_button = QPushButton("Barbe")
+        self.beard_filter_button.setObjectName("beardFilterButton")
+        self.beard_filter_button.setFixedSize(118, 42)
+        self.beard_filter_button.setProperty("active", False)
+        self.beard_filter_button.clicked.connect(
+            lambda: self._select_filter("beard")
+        )
+        self.filter_buttons = {
+            "glasses": self.glasses_filter_button,
+            "beard": self.beard_filter_button,
+        }
         filter_layout.addWidget(self.glasses_filter_button)
+        filter_layout.addWidget(self.beard_filter_button)
         filter_layout.addStretch(1)
         layout.addWidget(self.filter_panel)
         self.setCentralWidget(root)
@@ -221,28 +233,32 @@ class MainWindow(QMainWindow):
         self.video_mode_button = QPushButton("VIDÉO", self.geometry_tools)
         self.vision_label = QLabel("", self.geometry_tools)
 
-        # The glasses are the only visitor filter and are active on startup.
+        # Start with the existing 3D glasses filter; Beard remains selectable.
         self._select_filter("glasses")
         self._update_geometry_recording_controls()
 
     def _select_filter(self, filter_id: str) -> None:
-        """Activate the single visitor filter: live 3D glasses."""
-        if filter_id != "glasses":
+        """Activate one face-tracked visitor accessory."""
+        if filter_id not in self.filter_buttons:
             return
 
         self.camera.set_effect("original")
-        self.camera.set_accessory("glasses")
-        active_view = self.camera_view
+        self.camera.set_accessory(filter_id)
+        show_3d_glasses = filter_id == "glasses" and self.glasses_view is not None
         if self.glasses_view is not None:
-            self.glasses_view.set_glasses_enabled(True)
-            active_view = self.glasses_view
+            self.glasses_view.set_glasses_enabled(show_3d_glasses)
+        active_view = self.glasses_view if show_3d_glasses else self.camera_view
         self.camera_stack.setCurrentWidget(active_view)
 
-        self._active_filter_id = "glasses"
-        self.glasses_filter_button.setProperty("active", True)
-        self.glasses_filter_button.style().unpolish(self.glasses_filter_button)
-        self.glasses_filter_button.style().polish(self.glasses_filter_button)
-        self.glasses_filter_button.update()
+        self._active_filter_id = filter_id
+        for button_id, button in self.filter_buttons.items():
+            active = button_id == filter_id
+            button.setProperty("active", active)
+            button.style().unpolish(button)
+            button.style().polish(button)
+            button.update()
+        label = "Lunettes" if filter_id == "glasses" else "Barbe"
+        self.setWindowTitle(f"IRIS — {label}")
 
     def _show_video_frame(self, frame: object) -> None:
         active_view = self.camera_stack.currentWidget()

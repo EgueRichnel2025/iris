@@ -108,14 +108,14 @@ def window_factory(monkeypatch):
 
 
 
-def test_visitor_interface_contains_only_camera_and_glasses_filter(window_factory):
+def test_visitor_interface_contains_camera_and_two_face_filters(window_factory):
     window, camera = window_factory()
 
     assert window.geometry_tools.isHidden()
     assert window._active_filter_id == "glasses"
-    assert set(window.filter_buttons) == {"glasses"}
+    assert set(window.filter_buttons) == {"glasses", "beard"}
     assert window.filter_panel.findChildren(main_window_module.QPushButton) == [
-        window.glasses_filter_button
+        window.glasses_filter_button, window.beard_filter_button
     ]
     assert window.preview_panel.parentWidget() is window.centralWidget()
     assert window.filter_panel.parentWidget() is window.centralWidget()
@@ -139,6 +139,29 @@ def test_glasses_filter_button_keeps_the_3d_filter_active(window_factory):
     assert window.camera_stack.currentWidget() is window.glasses_view
     assert window.glasses_view.enabled_values[-1] is True
     assert camera.effects[-1] == "original"
+    assert camera.accessories[-1] == "glasses"
+
+
+
+def test_beard_filter_uses_camera_view_and_can_switch_back_to_glasses(window_factory):
+    window, camera = window_factory()
+
+    window.beard_filter_button.click()
+
+    assert window._active_filter_id == "beard"
+    assert window.beard_filter_button.property("active") is True
+    assert window.glasses_filter_button.property("active") is False
+    assert window.camera_stack.currentWidget() is window.camera_view
+    assert window.glasses_view.enabled_values[-1] is False
+    assert camera.effects[-1] == "original"
+    assert camera.accessories[-1] == "beard"
+
+    window.glasses_filter_button.click()
+    assert window._active_filter_id == "glasses"
+    assert window.glasses_filter_button.property("active") is True
+    assert window.beard_filter_button.property("active") is False
+    assert window.camera_stack.currentWidget() is window.glasses_view
+    assert window.glasses_view.enabled_values[-1] is True
     assert camera.accessories[-1] == "glasses"
 
 def test_photo_capture_saves_the_processed_preview_locally(window_factory, tmp_path):
@@ -196,16 +219,20 @@ def test_camera_preview_dominates_with_a_single_text_filter_below(window_factory
     assert window.filter_panel.y() > window.preview_panel.y()
     assert window.preview_panel.height() > window.filter_panel.height() * 6
     assert window.filter_panel.height() == 48
-    assert window.filter_buttons.keys() == {"glasses"}
+    assert window.filter_buttons.keys() == {"glasses", "beard"}
     assert window.glasses_filter_button.isVisible()
+    assert window.beard_filter_button.isVisible()
     assert window.glasses_filter_button.text() == "Lunettes"
+    assert window.beard_filter_button.text() == "Barbe"
     assert window.glasses_filter_button.width() < 140
+    assert window.beard_filter_button.width() < 140
     assert window.glasses_filter_button.icon().isNull()
     assert window.glasses_filter_button.property("active") is True
 
     stylesheet = window.styleSheet()
     assert "background: #E9E5DD" in stylesheet
     assert "border-bottom: 2px solid #B77E55" in stylesheet
+    assert "QPushButton#beardFilterButton" in stylesheet
     assert "background: transparent" in stylesheet
     assert "border-radius: 10px" in stylesheet
     assert "#D9C8B5" not in stylesheet
