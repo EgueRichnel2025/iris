@@ -26,9 +26,9 @@ class BeardStyle:
     edge_softness: float = 0.8
     texture_strength: float = 0.96
     texture_seed: int = 2026
-    moustache_height_factor: float = 0.22
-    goatee_width_factor: float = 0.90
-    goatee_length_factor: float = 0.97
+    moustache_height_factor: float = 0.30
+    goatee_width_factor: float = 0.58
+    goatee_length_factor: float = 1.0
 
 
 def _validate_style(style: BeardStyle) -> None:
@@ -105,12 +105,12 @@ def _composite_patch(
     mouth_mask: NDArray[np.uint8],
     style: BeardStyle,
 ) -> NDArray[np.uint8]:
-    """Perspective-warp one cached texture into a cropped face-aligned ROI."""
+    """Rasterize individual hair curves only after they reach screen scale."""
     height, width = frame_bgr.shape[:2]
     patch = canonical_facial_hair_texture(
         kind, color=style.color, seed=style.texture_seed
     )
-    source_height, source_width = patch.alpha.shape
+    source_height, source_width = patch.mask.shape
     source_corners = np.asarray(
         (
             (0.0, 0.0),
@@ -134,32 +134,52 @@ def _composite_patch(
     destination_local = destination - np.asarray((left, top), dtype=np.float32)
     transform = cv2.getPerspectiveTransform(source_corners, destination_local)
     output_size = (right - left, bottom - top)
-    warped_image = cv2.warpPerspective(
-        patch.image,
-        transform,
-        output_size,
-        flags=cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_CONSTANT,
-    )
-    warped_alpha = cv2.warpPerspective(
-        patch.alpha,
-        transform,
-        output_size,
-        flags=cv2.INTER_LINEAR,
-        borderMode=cv2.BORDER_CONSTANT,
-    )
 
+    # Transform vector hair paths, not a pre-filled bitmap. Each line is
+    # rasterized at the final webcam resolution, so thin strands survive.
+    screen_strands = cv2.perspectiveTransform(
+        patch.strands.reshape(-1, 1, 2), transform
+    ).reshape(-1, 3, 2)
+    hair_image = np.zeros((output_size[1], output_size[0], 3), dtype=np.uint8)
+    hair_alpha = np.zeros((output_size[1], output_size[0]), dtype=np.uint8)
+
+    for index, (path, color, opacity) in enumerate(
+        zip(screen_strands, patch.strand_colors, patch.strand_alpha)
+    ):
+        local_path = np.rint(path).astype(np.int32)
+        color_tuple = tuple(int(channel) for channel in color)
+        thickness = 2 if index % 13 == 0 else 1
+        cv2.polylines(
+            hair_image, [local_path], False, color_tuple,
+            thickness=thickness, lineType=cv2.LINE_AA,
+        )
+        cv2.polylines(
+            hair_alpha, [local_path], False, int(opacity),
+            thickness=thickness, lineType=cv2.LINE_AA,
+        )
+
+    patch_mask = cv2.warpPerspective(
+        patch.mask,
+        transform,
+        output_size,
+        flags=cv2.INTER_LINEAR,
+        borderMode=cv2.BORDER_CONSTANT,
+    )
     mouth_roi = mouth_mask[top:bottom, left:right]
-    alpha = warped_alpha.astype(np.float32) / 255.0
-    alpha *= 1.0 - mouth_roi.astype(np.float32) / 255.0
-    alpha *= style.opacity * style.texture_strength
+    visible_mask = (
+        patch_mask.astype(np.float32) / 255.0
+        * (1.0 - mouth_roi.astype(np.float32) / 255.0)
+    )
+    alpha = hair_alpha.astype(np.float32) / 255.0
+    alpha *= visible_mask * style.opacity * style.texture_strength
+
     if style.edge_softness:
         alpha_u8 = np.clip(alpha * 255.0, 0, 255).astype(np.uint8)
         alpha_u8 = cv2.GaussianBlur(
             alpha_u8,
             (0, 0),
-            sigmaX=style.edge_softness,
-            sigmaY=style.edge_softness,
+            sigmaX=min(0.45, style.edge_softness * 0.35),
+            sigmaY=min(0.45, style.edge_softness * 0.35),
         )
         alpha = alpha_u8.astype(np.float32) / 255.0
         alpha *= 1.0 - mouth_roi.astype(np.float32) / 255.0
@@ -168,7 +188,7 @@ def _composite_patch(
     alpha_3d = alpha[..., None]
     result = (
         frame_roi * (1.0 - alpha_3d)
-        + warped_image.astype(np.float32) * alpha_3d
+        + hair_image.astype(np.float32) * alpha_3d
     )
     output = frame_bgr.copy()
     output[top:bottom, left:right] = np.clip(result, 0, 255).astype(np.uint8)

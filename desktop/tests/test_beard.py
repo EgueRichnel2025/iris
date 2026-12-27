@@ -147,7 +147,7 @@ def test_goatee_only_changes_the_center_of_the_chin():
 
     assert not np.array_equal(output[175:225, 125:195], frame[175:225, 125:195])
     np.testing.assert_array_equal(output[140:165, 105:215], frame[140:165, 105:215])
-    np.testing.assert_array_equal(output[165:174, 135:185], frame[165:174, 135:185])
+    np.testing.assert_array_equal(output[165:171, 140:180], frame[165:171, 140:180])
     np.testing.assert_array_equal(output[175:205, 75:105], frame[175:205, 75:105])
 
 
@@ -165,5 +165,5 @@ def test_combined_filter_keeps_moustache_and_goatee_as_two_distinct_patches():
 
     assert not np.array_equal(output[140:165, 105:215], frame[140:165, 105:215])
     assert not np.array_equal(output[175:225, 125:195], frame[175:225, 125:195])
-    np.testing.assert_array_equal(output[165:174, 135:185], frame[165:174, 135:185])
+    np.testing.assert_array_equal(output[165:171, 140:180], frame[165:171, 140:180])
     np.testing.assert_array_equal(frame, np.full_like(frame, (150, 170, 190)))
