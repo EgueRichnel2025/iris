@@ -28,9 +28,9 @@ def estimate_facial_hair_anchors(
     image_width: int,
     image_height: int,
     *,
-    moustache_height_factor: float = 0.18,
-    goatee_width_factor: float = 0.76,
-    goatee_length_factor: float = 0.88,
+    moustache_height_factor: float = 0.22,
+    goatee_width_factor: float = 0.90,
+    goatee_length_factor: float = 0.97,
 ) -> FacialHairAnchors:
     """Compute a lip-aligned moustache and a compact chin-only goatee.
 
@@ -96,10 +96,10 @@ def estimate_facial_hair_anchors(
 
     chin_distance = float(np.dot(chin_tip - lower_lip_center, down))
     goatee_height = chin_distance * goatee_length_factor
-    goatee_start = lower_lip_center + down * mouth_width * 0.105
+    goatee_start = lower_lip_center + down * mouth_width * 0.06
     goatee_end = lower_lip_center + down * goatee_height
     half_top_width = mouth_width * goatee_width_factor * 0.5
-    half_bottom_width = mouth_width * 0.075
+    half_bottom_width = mouth_width * 0.16
     goatee = np.asarray(
         (
             goatee_start - across * half_top_width,
