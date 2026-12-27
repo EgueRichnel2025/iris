@@ -1,4 +1,4 @@
-"""Deterministic off-white hair textures for AR moustache and goatee patches."""
+"""Cached individual hair strands for face-scale AR moustache and goatee rendering."""
 
 from __future__ import annotations
 
@@ -16,11 +16,14 @@ HairPatchKind = Literal["moustache", "goatee"]
 
 @dataclass(frozen=True, slots=True)
 class FacialHairTexture:
-    """Canonical BGR texture and alpha map for one facial-hair style."""
+    """Canonical shape and individual, directionally grown hair strands."""
 
     image: NDArray[np.uint8]
     alpha: NDArray[np.uint8]
     mask: NDArray[np.uint8]
+    strands: NDArray[np.float32]
+    strand_colors: NDArray[np.uint8]
+    strand_alpha: NDArray[np.uint8]
 
 
 _MOUSTACHE_SIZE = (384, 160)
@@ -53,11 +56,11 @@ def canonical_facial_hair_texture(
     color: tuple[int, int, int] = (238, 240, 242),
     seed: int = 2026,
 ) -> FacialHairTexture:
-    """Build a stable, soft white-hair texture once per kind/color/seed.
+    """Build stable Bezier-like hair paths, not a solid filled facial-hair sticker.
 
-    Moustache strands grow outward from the philtrum. Goatee strands follow
-    the downward direction of the chin. The generated arrays are cached and
-    treated as immutable by the compositor to avoid per-frame random flicker.
+    The compositor transforms these paths into final screen pixels before
+    rasterizing them. This prevents downsampling from merging source hairs
+    into a flat white patch at normal webcam distances.
     """
     if kind not in {"moustache", "goatee"}:
         raise ValueError(f"Unknown facial hair texture kind: {kind}")
@@ -76,77 +79,72 @@ def canonical_facial_hair_texture(
     image = np.zeros((height, width, 3), dtype=np.uint8)
     image[:] = color
     alpha = np.zeros((height, width), dtype=np.uint8)
-    cv2.fillPoly(alpha, [shape], 150, lineType=cv2.LINE_AA)
 
     candidate_y, candidate_x = np.where(mask > 100)
     rng = np.random.default_rng(seed + (0 if kind == "moustache" else 7919))
-    base = np.asarray(color, dtype=np.float32)
     center_x = (width - 1) * 0.5
-    strand_count = 1650 if kind == "moustache" else 2450
-
-    # Sample valid seed points in one vectorized operation. The former Python
-    # loop issued thousands of individual OpenCV calls on the first filter frame.
+    strand_count = 92 if kind == "moustache" else 138
     sample_indices = rng.integers(0, len(candidate_x), size=strand_count)
     start_x = candidate_x[sample_indices].astype(np.float32)
     start_y = candidate_y[sample_indices].astype(np.float32)
 
     if kind == "moustache":
-        direction = np.where(start_x < center_x, -1.0, 1.0)
-        dx = direction * rng.uniform(4.0, 14.0, size=strand_count)
-        dy = rng.normal(0.2, 2.0, size=strand_count)
-        mid_dx = dx * 0.52
-        mid_dy = dy * 0.52 + rng.normal(0.0, 1.0, size=strand_count)
+        outward = np.where(start_x < center_x, -1.0, 1.0)
+        end_x = start_x + outward * rng.uniform(20.0, 58.0, size=strand_count)
+        end_y = start_y + rng.normal(0.0, 4.0, size=strand_count)
+        control_x = (start_x + end_x) * 0.5
+        control_y = (start_y + end_y) * 0.5 + rng.normal(0.0, 2.0, size=strand_count)
     else:
-        dx = rng.normal(0.0, 2.2, size=strand_count)
-        dy = rng.uniform(5.0, 17.0, size=strand_count)
-        mid_dx = dx * 0.52 + rng.normal(0.0, 0.8, size=strand_count)
-        mid_dy = dy * 0.52
+        end_x = start_x + rng.normal(0.0, 3.0, size=strand_count)
+        end_y = start_y + rng.uniform(45.0, 122.0, size=strand_count)
+        control_x = (start_x + end_x) * 0.5 + rng.normal(0.0, 1.0, size=strand_count)
+        control_y = (start_y + end_y) * 0.5
 
-    end_x = np.clip(start_x + dx, 0, width - 1)
-    end_y = np.clip(start_y + dy, 0, height - 1)
-    middle_x = np.clip(start_x + mid_dx, 0, width - 1)
-    middle_y = np.clip(start_y + mid_dy, 0, height - 1)
+    end_x = np.clip(end_x, 0, width - 1)
+    end_y = np.clip(end_y, 0, height - 1)
+    control_x = np.clip(control_x, 0, width - 1)
+    control_y = np.clip(control_y, 0, height - 1)
+    strands = np.stack(
+        (
+            np.column_stack((start_x, start_y)),
+            np.column_stack((control_x, control_y)),
+            np.column_stack((end_x, end_y)),
+        ),
+        axis=1,
+    ).astype(np.float32)
 
-    # Rasterize each curved strand with vectorized quadratic Bezier samples.
-    t = np.linspace(0.0, 1.0, 13, dtype=np.float32)[None, :]
-    one_minus_t = 1.0 - t
-    line_x = (
-        one_minus_t**2 * start_x[:, None]
-        + 2.0 * one_minus_t * t * middle_x[:, None]
-        + t**2 * end_x[:, None]
-    )
-    line_y = (
-        one_minus_t**2 * start_y[:, None]
-        + 2.0 * one_minus_t * t * middle_y[:, None]
-        + t**2 * end_y[:, None]
-    )
-    line_x = np.clip(np.rint(line_x), 0, width - 1).astype(np.int32)
-    line_y = np.clip(np.rint(line_y), 0, height - 1).astype(np.int32)
-
-    brightness_choices = np.asarray(
-        (0.62, 0.72, 0.82, 0.91, 1.0, 1.06, 1.12, 1.18),
+    brightness_levels = np.asarray(
+        (0.58, 0.70, 0.82, 0.92, 1.0, 1.06, 1.12, 1.18),
         dtype=np.float32,
     )
-    brightness = rng.choice(brightness_choices, size=strand_count)
+    brightness = rng.choice(brightness_levels, size=strand_count)
     strand_colors = np.clip(
-        base[None, :] * brightness[:, None], 0, 255
+        np.asarray(color, dtype=np.float32)[None, :] * brightness[:, None],
+        0,
+        255,
     ).astype(np.uint8)
-    strand_alpha = rng.integers(170, 246, size=strand_count, dtype=np.uint8)
+    strand_alpha = rng.integers(185, 246, size=strand_count, dtype=np.uint8)
 
-    image[line_y, line_x] = strand_colors[:, None, :]
-    alpha[line_y, line_x] = strand_alpha[:, None]
+    # Keep the canonical maps useful for inspection and tests. They contain
+    # hair strokes only; the live compositor uses the vector paths above.
+    for path, strand_color, opacity in zip(strands, strand_colors, strand_alpha):
+        points = np.rint(path).astype(np.int32)
+        cv2.polylines(
+            image, [points], False,
+            tuple(int(value) for value in strand_color),
+            thickness=1, lineType=cv2.LINE_AA,
+        )
+        cv2.polylines(
+            alpha, [points], False, int(opacity),
+            thickness=1, lineType=cv2.LINE_AA,
+        )
 
-    # A minority of thicker hairs adds soft volume without making a solid mask.
-    thick = rng.random(strand_count) < 0.12
-    if kind == "moustache":
-        thick_x = line_x[thick]
-        thick_y = np.clip(line_y[thick] + 1, 0, height - 1)
-    else:
-        thick_x = np.clip(line_x[thick] + 1, 0, width - 1)
-        thick_y = line_y[thick]
-    image[thick_y, thick_x] = strand_colors[thick, None, :]
-    alpha[thick_y, thick_x] = strand_alpha[thick, None]
-
-    # A very light feather keeps the silhouette from reading as a hard sticker.
-    alpha = cv2.GaussianBlur(alpha, (0, 0), sigmaX=0.32, sigmaY=0.32)
-    return FacialHairTexture(image=image, alpha=alpha, mask=mask)
+    alpha[mask == 0] = 0
+    return FacialHairTexture(
+        image=image,
+        alpha=alpha,
+        mask=mask,
+        strands=strands,
+        strand_colors=strand_colors,
+        strand_alpha=strand_alpha,
+    )

@@ -19,9 +19,18 @@ def test_facial_hair_texture_has_a_cached_white_hair_patch(kind, shape):
     assert texture.mask.shape == shape
     assert texture.image.dtype == np.uint8
     assert texture.alpha.dtype == np.uint8
+    mask_pixels = texture.mask > 0
+    visible_hair = (texture.alpha[mask_pixels] > 0).mean()
     assert np.count_nonzero(texture.mask) > shape[0] * shape[1] * 0.15
-    assert int(texture.image[texture.mask > 0].mean()) > 180
-    assert np.count_nonzero(texture.alpha) > np.count_nonzero(texture.mask) * 0.7
+    assert int(texture.image[mask_pixels].mean()) > 180
+    # Hair strokes occupy only part of the patch; there is no opaque white base.
+    assert 0.15 < visible_hair < 0.55
+    assert texture.strands.ndim == 3
+    assert texture.strands.shape[1:] == (3, 2)
+    assert texture.strand_colors.shape == (len(texture.strands), 3)
+    assert texture.strand_alpha.shape == (len(texture.strands),)
+    assert np.count_nonzero(texture.alpha[~mask_pixels]) == 0
+    assert float(np.median(texture.alpha[mask_pixels])) <= 10
 
 
 def test_moustache_and_goatee_use_distinct_shapes_and_hair_patterns():
