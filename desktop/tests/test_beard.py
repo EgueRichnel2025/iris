@@ -33,7 +33,8 @@ def face_landmarks():
         269: (0.54, 0.64), 270: (0.56, 0.642), 409: (0.58, 0.65),
     }
     nose = {
-        98: (0.43, 0.50), 2: (0.50, 0.49), 327: (0.57, 0.50),
+        98: (0.43, 0.50), 97: (0.46, 0.495), 2: (0.50, 0.49),
+        326: (0.54, 0.495), 327: (0.57, 0.50),
     }
     lower_lip = {
         91: (0.43, 0.70), 181: (0.46, 0.715), 84: (0.48, 0.725),
@@ -155,6 +156,20 @@ def test_moustache_only_changes_the_area_above_the_upper_lip():
     np.testing.assert_array_equal(output[158:165, 140:180], frame[158:165, 140:180])
     np.testing.assert_array_equal(output[180:225, 130:190], frame[180:225, 130:190])
     np.testing.assert_array_equal(output[175:205, 75:105], frame[175:205, 75:105])
+
+
+def test_moustache_preserves_the_detected_upper_lip_boundary():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+
+    output = draw_moustache(frame, landmarks)
+
+    upper_lip_x = int(round(float(landmarks[0, 0]) * frame.shape[1]))
+    upper_lip_y = int(round(float(landmarks[0, 1]) * frame.shape[0]))
+    np.testing.assert_array_equal(
+        output[upper_lip_y, upper_lip_x],
+        frame[upper_lip_y, upper_lip_x],
+    )
 
 
 def test_goatee_only_changes_the_center_of_the_chin():

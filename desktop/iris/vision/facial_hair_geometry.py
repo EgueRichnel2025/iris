@@ -26,9 +26,12 @@ class FacialHairAnchors:
     lower_lip_to_chin: float
 
 
-_MOUTH_OUTLINE_IDS = (61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291)
-_NOSE_BASE_IDS = (98, 2, 327)
-_UPPER_LIP_IDS = (40, 39, 37, 0, 267, 269, 270)
+_MOUTH_OUTLINE_IDS = (
+    61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291,
+    375, 321, 405, 314, 17, 84, 181, 91, 146,
+)
+_NOSE_BASE_IDS = (98, 97, 2, 326, 327)
+_UPPER_LIP_IDS = (185, 40, 39, 37, 0, 267, 269, 270, 409)
 _LOWER_LIP_IDS = (181, 84, 17, 314, 405)
 _CHIN_CONTOUR_IDS = (176, 148, 152, 377, 400)
 

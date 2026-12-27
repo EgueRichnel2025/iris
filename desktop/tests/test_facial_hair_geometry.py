@@ -9,7 +9,9 @@ def face_landmarks():
 
     # Nose base: alar wings and subnasale.
     points[98, :2] = (0.43, 0.50)
+    points[97, :2] = (0.46, 0.495)
     points[2, :2] = (0.50, 0.49)
+    points[326, :2] = (0.54, 0.495)
     points[327, :2] = (0.57, 0.50)
 
     # Upper-lip vermilion contour, ordered from left to right.
@@ -43,28 +45,31 @@ def face_landmarks():
 
 
 def test_moustache_and_goatee_use_independent_measured_contours():
-    anchors = estimate_facial_hair_anchors(face_landmarks(), 320, 240)
+    points = face_landmarks()
+    anchors = estimate_facial_hair_anchors(points, 320, 240)
 
-    assert anchors.moustache_top.shape == (7, 2)
-    assert anchors.moustache_bottom.shape == (7, 2)
+    assert anchors.moustache_top.shape == (9, 2)
+    assert anchors.moustache_bottom.shape == (9, 2)
     assert anchors.goatee_top.shape == (5, 2)
     assert anchors.goatee_bottom.shape == (5, 2)
-    assert anchors.mouth_outline.shape == (11, 2)
+    assert anchors.mouth_outline.shape == (20, 2)
     assert anchors.mouth_width == pytest.approx(64.0)
     assert anchors.nose_to_upper_lip > 20
     assert anchors.lower_lip_to_chin > 35
     assert np.isfinite(anchors.moustache).all()
     assert np.isfinite(anchors.goatee).all()
+    expected_mouth = points[list((61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146)), :2] * (320, 240)
+    assert np.allclose(anchors.mouth_outline, expected_mouth, atol=1.0)
 
 
 def test_moustache_boundaries_match_the_nose_base_and_upper_lip():
     points = face_landmarks()
     anchors = estimate_facial_hair_anchors(points, 320, 240)
 
-    nose_base = points[[98, 2, 327], :2] * (320, 240)
-    upper_lip = points[[40, 39, 37, 0, 267, 269, 270], :2] * (320, 240)
+    nose_base = points[[98, 97, 2, 326, 327], :2] * (320, 240)
+    upper_lip = points[[185, 40, 39, 37, 0, 267, 269, 270, 409], :2] * (320, 240)
 
-    assert np.allclose(anchors.moustache_top[3:6, 1], nose_base[1, 1], atol=5)
+    assert np.allclose(anchors.moustache_top[4], nose_base[2], atol=1.5)
     assert np.allclose(anchors.moustache_bottom, upper_lip, atol=1.5)
     assert np.all(
         anchors.moustache_top[:, 1] < anchors.moustache_bottom[:, 1]
@@ -125,7 +130,7 @@ def test_rotated_face_contours_keep_their_alignment():
         dtype=np.float32,
     )
     for index in (
-        98, 2, 327, 185, 40, 39, 37, 0, 267, 269, 270, 409,
+        98, 97, 2, 326, 327, 185, 40, 39, 37, 0, 267, 269, 270, 409,
         91, 181, 84, 17, 314, 405, 321, 176, 148, 152, 377, 400,
         61, 146, 375, 291,
     ):
@@ -134,7 +139,7 @@ def test_rotated_face_contours_keep_their_alignment():
     anchors = estimate_facial_hair_anchors(points, 320, 240)
     assert np.isfinite(anchors.moustache).all()
     assert np.isfinite(anchors.goatee).all()
-    assert anchors.moustache.shape[0] == 14
+    assert anchors.moustache.shape[0] == 18
     assert anchors.goatee.shape[0] == 10
 
 
