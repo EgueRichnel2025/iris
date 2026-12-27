@@ -108,38 +108,38 @@ def window_factory(monkeypatch):
 
 
 
-def test_visitor_interface_contains_only_camera_and_bottom_filters(window_factory):
+def test_visitor_interface_contains_only_camera_and_glasses_filter(window_factory):
     window, camera = window_factory()
 
-    assert window._capture_mode == "photo"
     assert window.geometry_tools.isHidden()
-    assert not hasattr(window, "filter_list")
-    assert not hasattr(window, "accessory_list")
-    assert window._active_filter_id == "net"
-    assert window.camera_stack.currentWidget() is window.camera_view
+    assert window._active_filter_id == "glasses"
+    assert set(window.filter_buttons) == {"glasses"}
+    assert window.filter_panel.findChildren(main_window_module.QPushButton) == [
+        window.glasses_filter_button
+    ]
     assert window.preview_panel.parentWidget() is window.centralWidget()
     assert window.filter_panel.parentWidget() is window.centralWidget()
-    assert set(window.filter_buttons) == {
-        "net", "beard", "glasses", "warm", "cool", "noir", "vivid"
-    }
+    assert window.camera_stack.currentWidget() is window.glasses_view
+    assert window.glasses_view.enabled_values[-1] is True
+    assert camera.effects[-1] == "original"
+    assert camera.accessories[-1] == "glasses"
     assert window.findChild(main_window_module.QFrame, "topBar") is None
     assert window.findChild(main_window_module.QFrame, "capturePanel") is None
     assert window.findChild(main_window_module.QLabel, "pageTitle") is None
     assert window.findChild(main_window_module.QFrame, "activeFilterBadge") is None
-    assert camera.effects[-1] == "original"
-    assert camera.accessories[-1] == "none"
 
 
-def test_filter_choices_are_selectable_without_unfinished_effects(window_factory):
+def test_glasses_filter_button_keeps_the_3d_filter_active(window_factory):
     window, camera = window_factory()
 
-    for filter_id in ("beard", "glasses", "warm", "noir"):
-        window.filter_buttons[filter_id].click()
-        assert window._active_filter_id == filter_id
-        assert window.filter_buttons[filter_id].property("active") is True
+    window.glasses_filter_button.click()
 
-    assert camera.effects == ["original"]
-    assert camera.accessories == ["none"]
+    assert window._active_filter_id == "glasses"
+    assert window.glasses_filter_button.property("active") is True
+    assert window.camera_stack.currentWidget() is window.glasses_view
+    assert window.glasses_view.enabled_values[-1] is True
+    assert camera.effects[-1] == "original"
+    assert camera.accessories[-1] == "glasses"
 
 def test_photo_capture_saves_the_processed_preview_locally(window_factory, tmp_path):
     window, _camera = window_factory()
@@ -185,7 +185,7 @@ def test_video_capture_records_and_reopens_an_mp4_preview(window_factory, tmp_pa
 
 
 
-def test_camera_preview_is_large_and_filters_are_at_the_bottom(window_factory):
+def test_glasses_only_filter_is_prominent_at_the_bottom(window_factory):
     window, _camera = window_factory()
     window.resize(1280, 820)
     window.show()
@@ -195,9 +195,13 @@ def test_camera_preview_is_large_and_filters_are_at_the_bottom(window_factory):
     assert window.filter_panel.isVisible()
     assert window.filter_panel.y() > window.preview_panel.y()
     assert window.preview_panel.height() > window.filter_panel.height() * 3
-    assert window.filter_buttons["net"].property("active") is True
-    assert window.filter_buttons["beard"].isVisible()
-    assert window.filter_buttons["glasses"].isVisible()
-    assert "#F3F6F4" in window.styleSheet()
+    assert window.filter_buttons.keys() == {"glasses"}
+    assert window.glasses_filter_button.isVisible()
+    assert window.glasses_filter_button.text() == "Lunettes"
+    assert not window.glasses_filter_button.icon().isNull()
+    assert window.glasses_filter_button.property("active") is True
+    assert "#B9CEC4" in window.styleSheet()
+    assert "#D9C8B5" in window.styleSheet()
+    assert "#386D63" in window.styleSheet()
+    assert "#FFFFFF" not in window.styleSheet()
     assert "#091018" not in window.styleSheet()
-    assert "#101B25" not in window.styleSheet()
