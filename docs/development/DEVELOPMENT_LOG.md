@@ -1875,3 +1875,28 @@ Reporter dans l'application native la direction visuelle de la maquette validée
 | `4a93b7b` | `docs: update IRIS visitor interface description` | Local, non poussé |
 
 Aucun push ni pull request effectué. Les trois commits restent sur la branche locale `main`.
+
+## Session 2026-12-27 — Ajout du filtre Barbe
+
+### Réalisations
+- Ajout de `desktop/iris/vision/beard.py` : masque facial ancré sur l'ovale MediaPipe, moustache, exclusion de la bouche, contours adoucis et texture discrète déterministe.
+- Ajout de l'accessoire `beard` sans modifier le rendu Qt Quick 3D des lunettes.
+- Ajout du bouton texte **Barbe** à côté de **Lunettes**, avec sélection exclusive et état actif cohérent.
+- Intégration du compositing dans le thread caméra : le rendu est appliqué avant l'émission des frames d'aperçu et de capture, donc les photos et vidéos récupèrent le même effet.
+- Conservation de Lunettes comme filtre actif au démarrage.
+- Mise à jour des tests d'accessoires, de rendu, de flux caméra et d'interface, ainsi que des README.
+
+### Validations
+- Tests ciblés : **27 passed**.
+- Suite desktop complète : **212 passed**.
+
+### Fichiers principaux
+- `desktop/iris/vision/beard.py`
+- `desktop/iris/accessories.py`
+- `desktop/iris/camera.py`
+- `desktop/iris/main_window.py`
+- `desktop/tests/test_beard.py`
+- `desktop/tests/test_accessories.py`
+- `desktop/tests/test_camera_vision.py`
+- `desktop/tests/test_visitor_camera_ui.py`
+- `README.md`, `desktop/README.md`

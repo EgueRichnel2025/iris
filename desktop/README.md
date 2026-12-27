@@ -20,10 +20,11 @@ The active native application for real-time camera filters and facial effects.
 ## Current features
 
 - Native desktop interface built with PySide6.
-- A near full-window live camera preview with a single text-only **Lunettes** control centered beneath it.
+- A near full-window live camera preview with compact text-only **Lunettes** and **Barbe** controls centered beneath it.
 - Warm stone background, a muted sage-grey camera surface and a thin copper underline; no filter card, icon or dark theme.
-- The only visitor filter is **Lunettes**, active by default and connected to the live 3D glasses renderer.
-- The glasses button can re-activate the 3D effect without exposing unfinished filters.
+- **Lunettes** is active by default and connected to the live Qt Quick 3D renderer.
+- **Barbe** uses MediaPipe face landmarks to render a jaw-following beard and moustache in the camera thread.
+- Switching filters updates the active accessory; the 3D glasses path remains separate from the 2D beard compositor.
 - Camera frames are processed on the device.
 - Real-time face detection with a 478-point facial landmark overlay.
 - Temporal EMA smoothing to reduce landmark jitter.
@@ -81,8 +82,8 @@ A Linux bundle has been generated and smoke-tested. Its current size is larger t
 - [Development log](../docs/development/DEVELOPMENT_LOG.md)
 
 
-## Interface visiteur — filtre Lunettes
+## Interface visiteur — Lunettes et Barbe
 
-L'écran visiteur présente uniquement deux éléments : un grand aperçu caméra presque pleine fenêtre et le nom **Lunettes** centré juste en dessous. Le texte est souligné d'un trait cuivre fin ; il n'y a ni icône ni panneau de filtre. Le filtre 3D est actif dès l'ouverture de l'application.
+L'écran visiteur conserve un grand aperçu caméra presque pleine fenêtre et deux contrôles textuels compacts, **Lunettes** et **Barbe**, centrés juste en dessous. Le filtre 3D Lunettes est actif dès l'ouverture. Le filtre Barbe applique un rendu 2D suivi par les repères faciaux MediaPipe : contour de mâchoire, moustache, texture légère et zone des lèvres préservée.
 
-La palette est volontairement discrète : fond pierre clair, aperçu gris-sauge et accent bronze/cuivre. Aucun autre filtre n'est affiché tant que les prochains effets ne sont pas prêts.
+La palette reste discrète : fond pierre clair, aperçu gris-sauge et soulignement cuivre sur le filtre sélectionné. Les lunettes 3D restent rendues par Qt Quick 3D ; la barbe est composée dans le thread caméra afin d'être présente dans l'aperçu, les photos et les vidéos.
