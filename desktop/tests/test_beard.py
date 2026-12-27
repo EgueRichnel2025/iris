@@ -167,3 +167,20 @@ def test_combined_filter_keeps_moustache_and_goatee_as_two_distinct_patches():
     assert not np.array_equal(output[175:225, 125:195], frame[175:225, 125:195])
     np.testing.assert_array_equal(output[165:171, 140:180], frame[165:171, 140:180])
     np.testing.assert_array_equal(frame, np.full_like(frame, (150, 170, 190)))
+
+
+
+def test_facial_hair_is_drawn_as_individual_strands_not_filled_white_patches():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+
+    for render, region in (
+        (draw_moustache, (slice(130, 175), slice(95, 225))),
+        (draw_goatee, (slice(165, 230), slice(120, 200))),
+    ):
+        output = render(frame, landmarks)
+        changed = np.any(output != frame, axis=2)[region]
+        unique_colors = np.unique(output[region].reshape(-1, 3), axis=0)
+
+        assert 0.02 < float(changed.mean()) < 0.35
+        assert len(unique_colors) > 100

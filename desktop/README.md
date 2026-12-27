@@ -25,7 +25,7 @@ The active native application for real-time camera filters and facial effects.
 - **Lunettes** is active by default and connected to the live Qt Quick 3D renderer.
 - **Moustache + bouc** uses two independent MediaPipe-anchored patches: a soft white moustache above the upper lip and a rounded white goatee on the chin.
 - Switching filters updates the active accessory; the 3D glasses path remains separate from the 2D facial-hair compositor.
-- The moustache and goatee use separately cached, directionally textured hair maps, warped to lip and chin anchors and clipped away from the moving mouth.
+- The moustache and goatee use separately cached, directionally grown hair strands. Each strand is transformed and rasterized at the final camera resolution so downscaling cannot merge the hairs into a white sticker; the moving mouth remains clipped out.
 - Camera frames are processed on the device.
 - Real-time face detection with a 478-point facial landmark overlay.
 - Temporal EMA smoothing to reduce landmark jitter.
