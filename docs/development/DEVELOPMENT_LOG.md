@@ -1834,3 +1834,12 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Création d'un pictogramme de lunettes dessiné vectoriellement, accompagné du libellé « LUNETTES 3D » et de l'état « FILTRE ACTIF ».
 - Texte d'introduction adapté à l'expérience actuelle, sans promettre plusieurs filtres.
 - Tests d'interface mis à jour pour vérifier la taille, la position et la visibilité du badge.
+
+
+## 2026-12-27 — Écran visiteur réduit au filtre Lunettes
+
+- Suppression des choix Net, Barbe, Chaud, Froid, N&B et Éclat de l'interface visiteur.
+- Conservation d'un seul bouton Lunettes, centré dans la barre inférieure.
+- Activation du filtre 3D Lunettes dès le démarrage et lors d'un clic sur le bouton.
+- Remplacement du fond blanc par une palette vert sauge, sable, bleu pétrole et cuivre.
+- Validation : 203 tests desktop réussis, dont les tests de l'écran visiteur.
