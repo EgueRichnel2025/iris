@@ -20,15 +20,15 @@ The active native application for real-time camera filters and facial effects.
 ## Current features
 
 - Native desktop interface built with PySide6.
-- A large live camera preview with a centered filter strip beneath it.
-- Light visual theme; the visitor screen has no header, side panel, capture toolbar or status dashboard.
-- Filter choices displayed: Net, Barbe, Lunettes, Chaud, Froid, N&B and Éclat.
-- Filter buttons currently provide selection feedback only; effect implementation and wiring are a separate next step.
+- A large live camera preview with one glasses filter button centered beneath it.
+- Sage-green and petrol palette with warm copper accents; no flat white background or dark theme.
+- The only visitor filter is **Lunettes**, active by default and connected to the live 3D glasses renderer.
+- The glasses button can re-activate the 3D effect without exposing unfinished filters.
 - Camera frames are processed on the device.
 - Real-time face detection with a 478-point facial landmark overlay.
 - Temporal EMA smoothing to reduce landmark jitter.
 - Face detection runs in the camera thread.
-- Rectangular acetate glasses are rendered through Qt Quick 3D when that effect is connected to the visitor interface.
+- Rectangular acetate glasses are rendered through Qt Quick 3D over the live camera preview.
 
 ## Run from source
 
@@ -81,8 +81,8 @@ A Linux bundle has been generated and smoke-tested. Its current size is larger t
 - [Development log](../docs/development/DEVELOPMENT_LOG.md)
 
 
-## Interface visiteur — première étape
+## Interface visiteur — filtre Lunettes
 
-L'écran visiteur est volontairement réduit à deux éléments : l'aperçu caméra en grand et une rangée de filtres centrée en bas, sur un fond clair.
+L'écran visiteur présente uniquement deux éléments : le grand aperçu caméra et un unique bouton **Lunettes** centré en bas. Le filtre 3D est actif dès l'ouverture de l'application.
 
-Les choix affichés sont **Net**, **Barbe**, **Lunettes**, **Chaud**, **Froid**, **N&B** et **Éclat**. À cette étape, cliquer sur un filtre change uniquement son état visuel de sélection. Les effets, notamment la barbe, ne sont pas encore implémentés ou reliés aux boutons.
+La palette utilise un fond vert sauge, un panneau inférieur sable, un bouton bleu pétrole et un accent cuivre. Aucun autre filtre n'est affiché tant que les prochains effets ne sont pas prêts.
