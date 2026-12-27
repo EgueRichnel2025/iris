@@ -62,12 +62,6 @@ class MainWindow(QMainWindow):
         self._filter_buttons: list[QToolButton] = []
         self._filter_catalog = (
             ("glasses", "Lunettes", "Monture rectangulaire", "original", "glasses", "✦"),
-            ("warm", "Golden", "Lueur chaude", "warm", "none", "☼"),
-            ("cool", "Cool", "Teinte froide", "cool", "none", "❄"),
-            ("noir", "Noir", "Monochrome", "noir", "none", "◐"),
-            ("vivid", "Vivid", "Couleurs intenses", "vivid", "none", "✺"),
-            ("soft", "Soft focus", "Flou doux", "soft", "none", "◌"),
-            ("original", "Naturel", "Sans effet", "original", "none", "○"),
         )
 
         self._build_interface()

@@ -120,19 +120,15 @@ def test_visitor_interface_hides_internal_geometry_tools(window_factory):
     )[-1].text()
 
 
-def test_filter_carousel_switches_between_ar_glasses_and_image_effects(window_factory):
+def test_only_glasses_filter_is_available_to_visitors(window_factory):
     window, camera = window_factory()
 
     window._select_filter("cool")
-    assert camera.effects[-1] == "cool"
-    assert camera.accessories[-1] == "none"
-    assert window.camera_stack.currentWidget() is window.camera_view
-    assert window.preview_status_label.text() == "COOL"
-
-    window._select_filter("glasses")
+    assert window._active_filter_id == "glasses"
     assert camera.effects[-1] == "original"
     assert camera.accessories[-1] == "glasses"
     assert window.camera_stack.currentWidget() is window.glasses_view
+    assert window.preview_status_label.text() == "LUNETTES"
     assert window.glasses_view.enabled_values[-1] is True
 
 
@@ -185,9 +181,8 @@ def test_filter_carousel_uses_compact_uniform_tiles(window_factory):
     window.show()
     QApplication.processEvents()
 
-    assert len(window._filter_buttons) == 7
+    assert len(window._filter_buttons) == 1
     assert all(button.width() <= 70 for button in window._filter_buttons)
     assert all(button.height() <= 60 for button in window._filter_buttons)
-    assert [button.text() for button in window._filter_buttons] == [
-        "Lunettes", "Golden", "Cool", "Noir", "Vivid", "Soft focus", "Naturel"
-    ]
+    assert [button.text() for button in window._filter_buttons] == ["Lunettes"]
+    assert window._active_filter_id == "glasses"

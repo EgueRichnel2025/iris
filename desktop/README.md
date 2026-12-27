@@ -82,3 +82,8 @@ A Linux bundle has been generated and smoke-tested. Its current size is larger t
 - [Main project README](../README.md)
 - [Desktop implementation plan](../docs/requirements/IRIS_DESKTOP_PLAN.md)
 - [Development log](../docs/development/DEVELOPMENT_LOG.md)
+
+
+## Filtre visiteur actif
+
+Le carrousel visiteur expose uniquement le filtre **Lunettes**. Les anciens effets décoratifs (Golden, Cool, Noir, Vivid, Soft focus et Naturel) ne sont plus proposés dans l'interface.

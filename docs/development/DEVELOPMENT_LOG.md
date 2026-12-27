@@ -1817,3 +1817,11 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Suppression des modules Python de liaison/rendu, du QML, des tests dédiés et du modèle GLB de baseball cap.
 - Mise à jour du test du carrousel (7 filtres) et de la documentation active pour ne décrire que le rendu de lunettes.
 - Les sections précédentes de ce journal sont conservées comme historique des itérations, pas comme fonctionnalités actives.
+
+
+## Session 2026-12-27 — Carrousel réduit aux lunettes
+
+- Retrait des filtres décoratifs Golden, Cool, Noir, Vivid, Soft focus et Naturel du catalogue visiteur.
+- Le seul filtre sélectionnable au lancement est désormais Lunettes ; le moteur de rendu 3D des lunettes est conservé.
+- Test d'interface ajusté pour garantir un seul bouton compact et la sélection initiale des lunettes.
+- Les effets internes non exposés restent disponibles dans le pipeline caméra, sans entrée dans l'interface visiteur.
