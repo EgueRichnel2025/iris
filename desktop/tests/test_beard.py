@@ -77,3 +77,43 @@ def test_beard_style_validates_opacity_and_color():
 
     with pytest.raises(ValueError, match="BGR"):
         draw_beard(frame, face_landmarks(), style=BeardStyle(color=(1, 2, 300)))
+
+
+def test_beard_texture_is_stable_for_identical_consecutive_frames():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+
+    first = draw_beard(frame, landmarks)
+    second = draw_beard(frame, landmarks)
+
+    np.testing.assert_array_equal(first, second)
+
+
+def test_beard_does_not_cover_the_nose():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+    landmarks[4, :2] = (0.50, 0.55)
+
+    output = draw_beard(frame, landmarks)
+
+    np.testing.assert_array_equal(output[132, 160], frame[132, 160])
+
+
+def test_beard_tracks_a_changed_face_pose_without_mutating_the_frame():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+    turned_landmarks = landmarks.copy()
+    turned_landmarks[234, 0] += 0.035
+    turned_landmarks[93, 0] += 0.025
+    turned_landmarks[454, 0] -= 0.025
+    turned_landmarks[323, 0] -= 0.018
+
+    front = draw_beard(frame, landmarks)
+    turned = draw_beard(frame, turned_landmarks)
+
+    assert front.shape == turned.shape == frame.shape
+    assert np.isfinite(turned).all()
+    assert not np.array_equal(front, turned)
+    np.testing.assert_array_equal(
+        frame, np.full_like(frame, (150, 170, 190))
+    )
