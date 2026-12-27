@@ -1,7 +1,13 @@
 import numpy as np
 import pytest
 
-from iris.vision.beard import BeardStyle, draw_beard
+from iris.vision.beard import (
+    BeardStyle,
+    draw_beard,
+    draw_goatee,
+    draw_moustache,
+)
+from iris.vision.facial_hair_geometry import estimate_facial_hair_anchors
 
 
 def face_landmarks():
@@ -103,10 +109,11 @@ def test_beard_tracks_a_changed_face_pose_without_mutating_the_frame():
     frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
     landmarks = face_landmarks()
     turned_landmarks = landmarks.copy()
-    turned_landmarks[234, 0] += 0.035
-    turned_landmarks[93, 0] += 0.025
-    turned_landmarks[454, 0] -= 0.025
-    turned_landmarks[323, 0] -= 0.018
+    turned_landmarks[61, 0] += 0.025
+    turned_landmarks[291, 0] -= 0.015
+    turned_landmarks[17, 1] += 0.012
+    turned_landmarks[152, 0] += 0.018
+    turned_landmarks[152, 1] += 0.008
 
     front = draw_beard(frame, landmarks)
     turned = draw_beard(frame, turned_landmarks)
@@ -117,3 +124,46 @@ def test_beard_tracks_a_changed_face_pose_without_mutating_the_frame():
     np.testing.assert_array_equal(
         frame, np.full_like(frame, (150, 170, 190))
     )
+
+
+
+def test_moustache_only_changes_the_area_above_the_upper_lip():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+
+    output = draw_moustache(frame, landmarks)
+
+    assert not np.array_equal(output[140:165, 105:215], frame[140:165, 105:215])
+    np.testing.assert_array_equal(output[165:174, 135:185], frame[165:174, 135:185])
+    np.testing.assert_array_equal(output[180:225, 130:190], frame[180:225, 130:190])
+    np.testing.assert_array_equal(output[175:205, 75:105], frame[175:205, 75:105])
+
+
+def test_goatee_only_changes_the_center_of_the_chin():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+
+    output = draw_goatee(frame, landmarks)
+
+    assert not np.array_equal(output[175:225, 125:195], frame[175:225, 125:195])
+    np.testing.assert_array_equal(output[140:165, 105:215], frame[140:165, 105:215])
+    np.testing.assert_array_equal(output[165:174, 135:185], frame[165:174, 135:185])
+    np.testing.assert_array_equal(output[175:205, 75:105], frame[175:205, 75:105])
+
+
+def test_combined_filter_keeps_moustache_and_goatee_as_two_distinct_patches():
+    frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
+    landmarks = face_landmarks()
+    anchors = estimate_facial_hair_anchors(landmarks, 320, 240)
+
+    output = draw_beard(frame, landmarks)
+
+    for x, y in anchors.moustache:
+        assert 0 <= x < frame.shape[1] and 0 <= y < frame.shape[0]
+    for x, y in anchors.goatee:
+        assert 0 <= x < frame.shape[1] and 0 <= y < frame.shape[0]
+
+    assert not np.array_equal(output[140:165, 105:215], frame[140:165, 105:215])
+    assert not np.array_equal(output[175:225, 125:195], frame[175:225, 125:195])
+    np.testing.assert_array_equal(output[165:174, 135:185], frame[165:174, 135:185])
+    np.testing.assert_array_equal(frame, np.full_like(frame, (150, 170, 190)))
