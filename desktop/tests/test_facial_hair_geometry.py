@@ -30,8 +30,8 @@ def face_landmarks():
 
     # Chin contour and mouth corners.
     chin = {
-        176: (0.44, 0.85), 148: (0.47, 0.89), 152: (0.50, 0.92),
-        377: (0.53, 0.89), 400: (0.56, 0.85),
+        149: (0.42, 0.86), 148: (0.47, 0.89), 152: (0.50, 0.92),
+        377: (0.53, 0.89), 378: (0.58, 0.86),
     }
     mouth_outline = {
         61: (0.40, 0.67), 146: (0.42, 0.69),
@@ -81,11 +81,25 @@ def test_goatee_boundaries_match_lower_lip_and_actual_chin_curve():
     anchors = estimate_facial_hair_anchors(points, 320, 240)
 
     lower_lip = points[[181, 84, 17, 314, 405], :2] * (320, 240)
-    chin = points[[176, 148, 152, 377, 400], :2] * (320, 240)
+    chin = points[[149, 148, 152, 377, 378], :2] * (320, 240)
+    extension_weights = np.asarray((0.20, 0.78, 1.0, 0.78, 0.20), dtype=np.float32)
+    expected_bottom = chin + np.column_stack((
+        np.zeros(5, dtype=np.float32),
+        extension_weights * anchors.lower_lip_to_chin * 0.40,
+    ))
 
-    assert np.allclose(anchors.goatee_top, lower_lip, atol=1.5)
-    assert np.allclose(anchors.goatee_bottom, chin, atol=1.5)
+    lower_lip_center = points[17, :2] * (320, 240)
+    expected_top = lower_lip.copy()
+    expected_top[:, 1] = (
+        lower_lip_center[1]
+        + (lower_lip[:, 1] - lower_lip_center[1]) * 0.35
+        + anchors.lower_lip_to_chin * 0.06
+    )
+
+    assert np.allclose(anchors.goatee_top, expected_top, atol=1.5)
+    assert np.allclose(anchors.goatee_bottom, expected_bottom, atol=1.5)
     assert anchors.goatee_bottom.shape == (5, 2)
+    assert anchors.goatee_bottom[2, 1] > chin[2, 1] + 10
 
 
 def test_face_measurements_change_with_real_nose_lip_and_chin_geometry():
@@ -116,7 +130,12 @@ def test_goatee_width_comes_from_chin_contour_not_mouth_width():
     assert chin_width < anchors.mouth_width
     assert np.allclose(
         anchors.goatee_bottom,
-        points[[176, 148, 152, 377, 400], :2] * (320, 240),
+        points[[149, 148, 152, 377, 378], :2] * (320, 240)
+        + np.column_stack((
+            np.zeros(5, dtype=np.float32),
+            np.asarray((0.20, 0.78, 1.0, 0.78, 0.20), dtype=np.float32)
+            * anchors.lower_lip_to_chin * 0.40,
+        )),
         atol=1.5,
     )
 
@@ -131,7 +150,7 @@ def test_rotated_face_contours_keep_their_alignment():
     )
     for index in (
         98, 97, 2, 326, 327, 185, 40, 39, 37, 0, 267, 269, 270, 409,
-        91, 181, 84, 17, 314, 405, 321, 176, 148, 152, 377, 400,
+        91, 181, 84, 17, 314, 405, 321, 149, 148, 152, 377, 378,
         61, 146, 375, 291,
     ):
         points[index, :2] = (points[index, :2] - origin) @ rotation.T + origin

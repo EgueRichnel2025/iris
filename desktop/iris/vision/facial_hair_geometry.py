@@ -33,7 +33,7 @@ _MOUTH_OUTLINE_IDS = (
 _NOSE_BASE_IDS = (98, 97, 2, 326, 327)
 _UPPER_LIP_IDS = (185, 40, 39, 37, 0, 267, 269, 270, 409)
 _LOWER_LIP_IDS = (181, 84, 17, 314, 405)
-_CHIN_CONTOUR_IDS = (176, 148, 152, 377, 400)
+_CHIN_CONTOUR_IDS = (149, 148, 152, 377, 378)
 
 
 def _projected_curve(
@@ -159,8 +159,6 @@ def estimate_facial_hair_anchors(
     # points. The cheeks and mouth corners are deliberately excluded.
     lower_lip = pixels[list(_LOWER_LIP_IDS)]
     chin_contour = pixels[list(_CHIN_CONTOUR_IDS)]
-    goatee_top = lower_lip.copy()
-    goatee_bottom = chin_contour.copy()
 
     lower_lip_center = pixels[17]
     chin_center = pixels[152]
@@ -169,6 +167,28 @@ def estimate_facial_hair_anchors(
     )
     if lower_lip_to_chin < max(3.0, image_height * 0.006):
         raise ValueError("lower lip and chin are too close")
+
+    # Start the goatee just below the lower lip. Flatten its top contour
+    # slightly so the texture does not leave a deep central notch beneath
+    # the curved lip, while preserving the face's measured orientation.
+    lip_relative = lower_lip - lower_lip_center
+    lateral = (lip_relative @ across)[:, None]
+    vertical = (lip_relative @ down) * 0.35 + lower_lip_to_chin * 0.06
+    goatee_top = (
+        lower_lip_center
+        + lateral * across[None, :]
+        + vertical[:, None] * down[None, :]
+    ).astype(np.float32)
+
+    # The reference goatee continues slightly below the anatomical chin.
+    # Extend it using the measured lower-lip-to-chin distance; the center
+    # grows farther than the lateral edges to preserve a rounded silhouette.
+    extension_weights = np.asarray((0.20, 0.78, 1.0, 0.78, 0.20), dtype=np.float32)
+    goatee_bottom = chin_contour + (
+        down[None, :]
+        * (lower_lip_to_chin * 0.40)
+        * extension_weights[:, None]
+    )
 
     # The patch itself is the region between the measured curves.
     moustache = np.vstack((moustache_top, moustache_bottom[::-1])).astype(
