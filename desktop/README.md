@@ -20,11 +20,12 @@ The active native application for real-time camera filters and facial effects.
 ## Current features
 
 - Native desktop interface built with PySide6.
-- A near full-window live camera preview with compact text-only **Lunettes** and **Barbe** controls centered beneath it.
+- A near full-window live camera preview with compact text-only **Lunettes** and **Moustache + bouc** controls centered beneath it.
 - Warm stone background, a muted sage-grey camera surface and a thin copper underline; no filter card, icon or dark theme.
 - **Lunettes** is active by default and connected to the live Qt Quick 3D renderer.
-- **Barbe** uses MediaPipe face landmarks to render a jaw-following beard and moustache in the camera thread.
-- Switching filters updates the active accessory; the 3D glasses path remains separate from the 2D beard compositor.
+- **Moustache + bouc** uses two independent MediaPipe-anchored patches: a soft white moustache above the upper lip and a rounded white goatee on the chin.
+- Switching filters updates the active accessory; the 3D glasses path remains separate from the 2D facial-hair compositor.
+- The moustache and goatee use separately cached, directionally textured hair maps, warped to lip and chin anchors and clipped away from the moving mouth.
 - Camera frames are processed on the device.
 - Real-time face detection with a 478-point facial landmark overlay.
 - Temporal EMA smoothing to reduce landmark jitter.
@@ -82,8 +83,8 @@ A Linux bundle has been generated and smoke-tested. Its current size is larger t
 - [Development log](../docs/development/DEVELOPMENT_LOG.md)
 
 
-## Interface visiteur — Lunettes et Barbe
+## Interface visiteur — Lunettes et Moustache + bouc
 
-L'écran visiteur conserve un grand aperçu caméra presque pleine fenêtre et deux contrôles textuels compacts, **Lunettes** et **Barbe**, centrés juste en dessous. Le filtre 3D Lunettes est actif dès l'ouverture. Le filtre Barbe applique un rendu 2D suivi par les repères faciaux MediaPipe : contour de mâchoire, moustache, texture légère et zone des lèvres préservée.
+L'écran visiteur conserve un grand aperçu caméra presque pleine fenêtre et deux contrôles textuels compacts, **Lunettes** et **Moustache + bouc**, centrés juste en dessous. Le filtre 3D Lunettes est actif dès l'ouverture. Le filtre Moustache + bouc compose deux accessoires 2D indépendants : une moustache blanche alignée sur la lèvre supérieure et un bouc blanc arrondi ancré sous la lèvre inférieure jusqu'au menton. Les deux textures de poils sont stables entre les images et suivent les repères faciaux MediaPipe.
 
-La palette reste discrète : fond pierre clair, aperçu gris-sauge et soulignement cuivre sur le filtre sélectionné. Les lunettes 3D restent rendues par Qt Quick 3D ; la barbe est composée dans le thread caméra afin d'être présente dans l'aperçu, les photos et les vidéos.
+La palette reste discrète : fond pierre clair, aperçu gris-sauge et soulignement cuivre sur le filtre sélectionné. Les lunettes 3D restent rendues par Qt Quick 3D ; la moustache et le bouc sont composés dans le thread caméra afin d'être présents dans l'aperçu, les photos et les vidéos.
