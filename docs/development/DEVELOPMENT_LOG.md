@@ -1843,3 +1843,35 @@ La casquette ne couvrait que la partie supérieure du crâne et semblait simplem
 - Activation du filtre 3D Lunettes dès le démarrage et lors d'un clic sur le bouton.
 - Remplacement du fond blanc par une palette vert sauge, sable, bleu pétrole et cuivre.
 - Validation : 203 tests desktop réussis, dont les tests de l'écran visiteur.
+
+## Session 2026-12-27 — Simplification de l'écran visiteur
+
+### Objectif
+Reporter dans l'application native la direction visuelle de la maquette validée : aperçu caméra prioritaire, contrôle « Lunettes » réduit à son libellé et palette claire neutre.
+
+### Réalisations
+- Suppression du panneau coloré, du cadre décoratif autour de la caméra et de l'icône du filtre.
+- Agrandissement de l'aperçu grâce à des marges réduites et une zone de filtre limitée à 48 px.
+- Remplacement de la palette vert sauge/bleu pétrole par un fond pierre clair, une surface caméra gris-sauge et un soulignement cuivre discret.
+- Conservation du filtre 3D « Lunettes » actif au démarrage et de son comportement de réactivation.
+- Mise à jour des tests de l'interface visiteur et des descriptions produit dans les README.
+
+### Fichiers modifiés
+- `desktop/iris/main_window.py`
+- `desktop/tests/test_visitor_camera_ui.py`
+- `README.md`
+- `desktop/README.md`
+
+### Validations exécutées
+- `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 QT_QPA_PLATFORM=offscreen desktop/.venv/bin/python -m pytest -q desktop/tests` — **203 passed**.
+- `desktop/.venv/bin/python -m compileall -q desktop/iris desktop/tests` — succès.
+- `git diff --check` — succès.
+
+### Commits locaux
+| Commit | Message | Publication |
+| --- | --- | --- |
+| `88794a0` | `ui: simplify visitor camera and glasses control` | Local, non poussé |
+| `6f2c791` | `test: assert camera-first glasses-only layout` | Local, non poussé |
+| `4a93b7b` | `docs: update IRIS visitor interface description` | Local, non poussé |
+
+Aucun push ni pull request effectué. Les trois commits restent sur la branche locale `main`.
