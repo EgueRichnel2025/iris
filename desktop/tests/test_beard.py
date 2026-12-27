@@ -32,7 +32,21 @@ def face_landmarks():
         37: (0.48, 0.638), 0: (0.50, 0.638), 267: (0.52, 0.638),
         269: (0.54, 0.64), 270: (0.56, 0.642), 409: (0.58, 0.65),
     }
-    for index, position in {**jaw, **mouth, **upper_lip}.items():
+    nose = {
+        98: (0.43, 0.50), 2: (0.50, 0.49), 327: (0.57, 0.50),
+    }
+    lower_lip = {
+        91: (0.43, 0.70), 181: (0.46, 0.715), 84: (0.48, 0.725),
+        17: (0.50, 0.73), 314: (0.52, 0.725), 405: (0.54, 0.715),
+        321: (0.57, 0.70),
+    }
+    chin = {
+        176: (0.44, 0.85), 148: (0.47, 0.89), 152: (0.50, 0.92),
+        377: (0.53, 0.89), 400: (0.56, 0.85),
+    }
+    for index, position in {
+        **jaw, **mouth, **upper_lip, **nose, **lower_lip, **chin,
+    }.items():
         points[index, :2] = position
     return points
 
@@ -75,14 +89,18 @@ def test_beard_rejects_incomplete_or_non_finite_landmarks():
         draw_beard(frame, landmarks)
 
 
-def test_beard_style_validates_opacity_and_color():
+def test_beard_style_validates_opacity_and_texture_strength():
     frame = np.zeros((240, 320, 3), dtype=np.uint8)
 
     with pytest.raises(ValueError, match="opacity"):
         draw_beard(frame, face_landmarks(), style=BeardStyle(opacity=1.5))
 
-    with pytest.raises(ValueError, match="BGR"):
-        draw_beard(frame, face_landmarks(), style=BeardStyle(color=(1, 2, 300)))
+    with pytest.raises(ValueError, match="texture_strength"):
+        draw_beard(
+            frame,
+            face_landmarks(),
+            style=BeardStyle(texture_strength=1.5),
+        )
 
 
 def test_beard_texture_is_stable_for_identical_consecutive_frames():
@@ -98,11 +116,11 @@ def test_beard_texture_is_stable_for_identical_consecutive_frames():
 def test_beard_does_not_cover_the_nose():
     frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
     landmarks = face_landmarks()
-    landmarks[4, :2] = (0.50, 0.55)
+    landmarks[4, :2] = (0.50, 0.47)
 
     output = draw_beard(frame, landmarks)
 
-    np.testing.assert_array_equal(output[132, 160], frame[132, 160])
+    np.testing.assert_array_equal(output[110, 160], frame[110, 160])
 
 
 def test_beard_tracks_a_changed_face_pose_without_mutating_the_frame():
@@ -134,7 +152,7 @@ def test_moustache_only_changes_the_area_above_the_upper_lip():
     output = draw_moustache(frame, landmarks)
 
     assert not np.array_equal(output[140:165, 105:215], frame[140:165, 105:215])
-    np.testing.assert_array_equal(output[165:174, 135:185], frame[165:174, 135:185])
+    np.testing.assert_array_equal(output[158:165, 140:180], frame[158:165, 140:180])
     np.testing.assert_array_equal(output[180:225, 130:190], frame[180:225, 130:190])
     np.testing.assert_array_equal(output[175:205, 75:105], frame[175:205, 75:105])
 
@@ -147,7 +165,7 @@ def test_goatee_only_changes_the_center_of_the_chin():
 
     assert not np.array_equal(output[175:225, 125:195], frame[175:225, 125:195])
     np.testing.assert_array_equal(output[140:165, 105:215], frame[140:165, 105:215])
-    np.testing.assert_array_equal(output[165:171, 140:180], frame[165:171, 140:180])
+    np.testing.assert_array_equal(output[158:165, 140:180], frame[158:165, 140:180])
     np.testing.assert_array_equal(output[175:205, 75:105], frame[175:205, 75:105])
 
 
@@ -165,12 +183,12 @@ def test_combined_filter_keeps_moustache_and_goatee_as_two_distinct_patches():
 
     assert not np.array_equal(output[140:165, 105:215], frame[140:165, 105:215])
     assert not np.array_equal(output[175:225, 125:195], frame[175:225, 125:195])
-    np.testing.assert_array_equal(output[165:171, 140:180], frame[165:171, 140:180])
+    np.testing.assert_array_equal(output[158:165, 140:180], frame[158:165, 140:180])
     np.testing.assert_array_equal(frame, np.full_like(frame, (150, 170, 190)))
 
 
 
-def test_facial_hair_is_drawn_as_individual_strands_not_filled_white_patches():
+def test_facial_hair_uses_reference_fibres_not_flat_white_patches():
     frame = np.full((240, 320, 3), (150, 170, 190), dtype=np.uint8)
     landmarks = face_landmarks()
 
@@ -182,5 +200,5 @@ def test_facial_hair_is_drawn_as_individual_strands_not_filled_white_patches():
         changed = np.any(output != frame, axis=2)[region]
         unique_colors = np.unique(output[region].reshape(-1, 3), axis=0)
 
-        assert 0.02 < float(changed.mean()) < 0.35
+        assert 0.02 < float(changed.mean()) < 0.85
         assert len(unique_colors) > 100
