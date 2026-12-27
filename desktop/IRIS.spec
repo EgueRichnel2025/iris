@@ -3,6 +3,8 @@ from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs
 
 datas = [
     ("assets/models/face_landmarker.task", "assets/models"),
+    ("assets/facial_hair/moustache.png", "assets/facial_hair"),
+    ("assets/facial_hair/goatee.png", "assets/facial_hair"),
 ]
 datas += collect_data_files("mediapipe")
 binaries = collect_dynamic_libs("mediapipe")
