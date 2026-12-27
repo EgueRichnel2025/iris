@@ -63,6 +63,7 @@ L'application de référence est la version native Python située dans `desktop/
 ### P2 — Déformations faciales
 - [x] Construire une première topologie faciale 2D réutilisable pour le warping (triangulation de référence, indices stables entre les frames).
 - [ ] Implémenter les déformations de bouche sur une région complète, pas sur un seul landmark.
+  - [x] Ajouter un moteur de warping affine triangulaire réutilisable, avec sélection de triangles, préservation des pixels hors maillage et rejet des triangles inversés/dégénérés.
 - [ ] Implémenter les déformations de tête/visage : agrandir, réduire, élargir, rétrécir et squash/stretch.
 - [ ] Éviter les trous, déchirures et déformations cumulatives d'une frame à l'autre.
 

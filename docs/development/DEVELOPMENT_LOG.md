@@ -1921,3 +1921,23 @@ Aucun push ni pull request effectué. Les trois commits restent sur la branche l
 - Le maillage n'est pas encore connecté au pipeline caméra ni à l'interface.
 - Aucun warping n'est appliqué pour le moment ; aucun visage réel ni aucune session biométrique n'ont été enregistrés.
 - Prochaine étape : définir le warping affine par triangle sur une région contrôlée, avec conservation stricte des pixels extérieurs et tests synthétiques anti-trous/anti-déchirures.
+
+
+## Session 2026-12-28 — Warping affine par triangle
+
+### Implémentation
+- Ajout de desktop/iris/vision/mesh_warp.py avec warp_face_mesh.
+- Le moteur applique une transformation affine indépendante à chaque triangle, en réutilisant exactement la topologie de la frame de référence.
+- Un masque booléen permet de sélectionner uniquement les triangles d'une région ; les zones non sélectionnées et les pixels extérieurs au maillage restent inchangés.
+- Les triangles dégénérés, inversés ou hors image sont ignorés afin d'éviter les repliements géométriques les plus évidents.
+- Le rendu part toujours de la frame source pour éviter l'accumulation de flou d'une frame à l'autre.
+
+### Validation
+- Tests ciblés face_mesh + mesh_warp : **8 passed**.
+- Cas testés : identité, déformation locale, préservation des bords, sélection vide, topologies incompatibles et frame invalide.
+- Compilation ciblée et git diff --check : réussis.
+- Aucun flux caméra n'a été ouvert et aucun média biométrique n'a été créé.
+
+### Limites et suite
+- Le warping est une brique géométrique indépendante ; aucun effet de déformation n'est encore exposé dans l'interface.
+- La prochaine étape est de définir et tester les régions de bouche (coins, contour interne/externe et masque de sécurité), puis de connecter une première déformation contrôlée au pipeline sans toucher aux filtres lunettes et pilosité.
